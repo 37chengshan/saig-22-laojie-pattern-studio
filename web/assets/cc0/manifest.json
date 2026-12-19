@@ -1,0 +1,37 @@
+[
+  {
+    "id": "lacquer_landscape",
+    "title": "明代漆屏山水纹",
+    "license": "Met Museum Open Access (CC0)",
+    "file": "/static/assets/cc0/lacquer_landscape.jpg",
+    "source_ref": "Met Museum Object #856282 · 15th c."
+  },
+  {
+    "id": "ogival_brocade",
+    "title": "十四世纪织锦菱格纹",
+    "license": "Met Museum Open Access (CC0)",
+    "file": "/static/assets/cc0/ogival_brocade.jpg",
+    "source_ref": "Met Museum Object #450735 · 14th c."
+  },
+  {
+    "id": "water_wave",
+    "title": "清末江波水纹织物",
+    "license": "Met Museum Open Access (CC0)",
+    "file": "/static/assets/cc0/water_wave.jpg",
+    "source_ref": "Met Museum Object #14029 · 1883–1900"
+  },
+  {
+    "id": "bats_lattice",
+    "title": "十九世纪百福窗棂镂版",
+    "license": "Met Museum Open Access (CC0)",
+    "file": "/static/assets/cc0/bats_lattice.jpg",
+    "source_ref": "Met Museum Object #65306 · 19th c."
+  },
+  {
+    "id": "wedding_embroidery",
+    "title": "清末民初中式刺绣纹样",
+    "license": "Wikimedia Commons (CC0)",
+    "file": "/static/assets/cc0/wedding_embroidery.jpg",
+    "source_ref": "Honolulu Museum of Art · CC0 Public Domain"
+  }
+]

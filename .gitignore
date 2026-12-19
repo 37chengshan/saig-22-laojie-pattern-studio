@@ -28,6 +28,7 @@ build/
 
 # Runtime-generated SQLite state (rebuilt from seed data on startup)
 data/aigc_registry.db
-
-# --- SAIG delivery git hygiene baseline ---
-*.sqlite*
+*.db
+.coverage
+htmlcov/
+tests/_tmp_meta/

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -12,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from aigc_mark import inspect_single, main as cli_main  # noqa: E402
-from engine.explicit_detector import add_explicit_mark, detect_explicit_mark, load_cjk_pil_font  # noqa: E402
+from engine.explicit_detector import add_explicit_mark, load_cjk_pil_font  # noqa: E402
 from engine.image_providers import generate_with_provider_chain, probe_image_providers  # noqa: E402
 from engine.metadata_codec import build_gb45438_record, read_implicit_metadata, write_implicit_metadata  # noqa: E402
 from engine.pattern_studio import OUTPUTS_DIR, generate_theme_bundle  # noqa: E402

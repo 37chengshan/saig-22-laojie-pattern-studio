@@ -475,8 +475,8 @@ def generate_theme_bundle(
 
         art_path = patterns_dir / f"P0{idx}_{theme['id']}.png"
         aigc_rec = build_gb45438_record(
-            producer="江岸区墨以文化·SAIG文创助手",
-            model="SAIG-Item51-PatternStudio/1.0",
+            producer="江岸区墨以文化·文创助手",
+            model="墨以文创图案工作室/1.0",
             reserved1=f"theme={theme['id']};heritage_respect=true",
         )
         write_implicit_metadata(marked_art, art_path, aigc_rec)
@@ -491,7 +491,7 @@ def generate_theme_bundle(
             file_path=str(art_path.resolve()),
             sha256=sha256_file(art_path),
             generation_mode="ai_generated",
-            model_or_tool="SAIG-Item51-PatternStudio (自有矢量程序化绘制 + AI辅助配色排版)",
+            model_or_tool="墨以文创图案工作室（自有矢量绘制 + AI 辅助配色排版）",
             source_materials=theme["source_materials"],
             license_name="自有原创 / 公有领域历史建筑特征参考",
             explicit_marked=True,

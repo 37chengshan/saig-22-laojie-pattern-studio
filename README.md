@@ -11,7 +11,7 @@
 
 | 要求 | 实现方式 | 状态 |
 | --- | --- | :---: |
-| 输入主题（如黎黄陂路、巴公房子）出 3 套文创图案 | 主题页默认生成 3 套方案，可选风格与比例；离线演示使用馆藏纹样和本地建筑绘制。 | ✅ |
+| 输入主题（如黎黄陂路、巴公房子）出 3 套文创图案 | 输入主题与色彩要求，默认用本机预置建筑和馆藏纹样生成三套配色，非在线自由生图。 | ✅ |
 | 自动套到明信片、帆布袋、冰箱贴，出印刷尺寸稿 | 每套图案生成 3 种产品预览和带出血的 PDF，可修改材料、出血并重新排版。 | ✅ |
 | 附素材来源表 | [素材来源与版权登记表](outputs/素材来源与版权登记表.md) 收录来源、许可和标识，可按 #22 筛选。 | ✅ |
 
@@ -120,12 +120,12 @@ bash start.sh
 
 ## 截图
 
-![主题输入](docs/images/step1-blank.png)
+![主题输入](docs/images/press-01.png)
 
-![三套图案](docs/images/step2-generated-3sets.png)
+![三套样机](docs/images/press-02.png)
 
-![调整印稿](docs/images/step3-edit-rebuild-pdf.png)
+![九份印稿](docs/images/press-03.png)
 
-![印前检查](docs/images/step4-prepress-admin.png)
+![素材来源](docs/images/press-04.png)
 
-![手机预览](docs/images/step6-mobile.png)
+![制作与预览](docs/images/press-05.png)

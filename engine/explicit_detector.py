@@ -22,8 +22,8 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFont, ImageOps
 EXPLICIT_AI_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"(?:由\s*)?A\s*[I1l|]\s*(?:生\s*成|合\s*成|作\s*图|绘\s*图|绘\s*制|创\s*作|辅\s*助)", re.I), "中文 AI 生成/合成标识"),
     (re.compile(r"人\s*工\s*智\s*能\s*(?:生\s*成|合\s*成)", re.I), "人工智能生成/合成标识"),
-    (re.compile(r"A\s*[I1l|]\s*G\s*C", re.I), "AIGC 显式标识"),
-    (re.compile(r"(?:(?:豆\s*包|即\s*梦|可\s*灵|海\s*螺|智\s*谱|混\s*元)\s*(?:A\s*[I1l|]|生\s*成|绘\s*画)|通\s*义\s*万\s*相|文\s*心\s*一\s*格|即\s*梦\s*A\s*[I1l|]?)", re.I), "国产 AIGC 平台显式角标"),
+    (re.compile(r"A\s*[I1l|]\s*G\s*C", re.I), "AI 生成标识"),
+    (re.compile(r"(?:(?:豆\s*包|即\s*梦|可\s*灵|海\s*螺|智\s*谱|混\s*元)\s*(?:A\s*[I1l|]|生\s*成|绘\s*画)|通\s*义\s*万\s*相|文\s*心\s*一\s*格|即\s*梦\s*A\s*[I1l|]?)", re.I), "AI 平台角标"),
     (re.compile(r"(?:A\s*[I1l|][\s\-]*Generated|Generated\s+(?:by|with)\s+A\s*[I1l|]|Made\s+with\s+A\s*[I1l|]|Created\s+(?:by|with)\s+A\s*[I1l|]|A\s*[I1l|][\s\-]*Synthesized|Synthetic\s+Media|A\s*[I1l|]\s+Artwork)\b", re.I), "English explicit AI mark"),
     (re.compile(r"\b(?:Nano\s*Banana|Midjourney|DALL[\-\s]?E|Stable\s*Diffusion|Imagen\s*[234]?|Recraft\s*A[I1l]|Flux\s*A[I1l])\b", re.I), "AI platform explicit watermark"),
     (re.compile(r"本\s*图\s*(?:由|为)\s*A\s*[I1l|]", re.I), "中文“本图由AI”声明"),
@@ -50,7 +50,7 @@ def load_cjk_pil_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont
 
 def add_explicit_mark(
     img: Image.Image,
-    label_text: str = "AI生成 · SAIG",
+    label_text: str = "AI生成 · 墨以",
     position: str = "br",
 ) -> Image.Image:
     """Render GB 45438-2025 compliant visible AI watermark onto a copy of the image."""
@@ -296,12 +296,23 @@ def detect_explicit_mark(path: str | Path) -> dict[str, Any]:
         if not _VISION_AVAILABLE and shutil.which("tesseract"):
             all_texts: list[str] = []
             sheet_norm = _stack_grayscale_sheet(corner_crops, invert_mode=False)
+            # A small mark on pale paper can disappear during contrast clipping.
+            # Try a raw grayscale enlargement of all four corners as a last pass.
+            def raw_corners():
+                x, y = max(1, int(w * .32)), max(1, int(h * .18))
+                sheet = Image.new('L', (3*x, 12*y), 255)
+                for i, (a, b) in enumerate(((0, 0), (0, h-y), (w-x, 0), (w-x, h-y))):
+                    crop = img.crop((a, b, a+x, b+y)).convert('L')
+                    sheet.paste(crop.resize((3*x, 3*y), Image.Resampling.BICUBIC), (0, 3*y*i))
+                return sheet
+
             for sheet_img, psm, reg_lbl in [
                 (sheet_norm, "11", "corners_sheet_norm"),
                 (_stack_grayscale_sheet(corner_crops, invert_mode=True), "11", "corners_sheet_inv"),
                 (sheet_norm, "6", "corners_sheet_psm6"),
+                (None, "11", "corners_raw_3x"),
             ]:
-                items = _tesseract_exec(sheet_img, psm=psm)
+                items = _tesseract_exec(sheet_img if sheet_img is not None else raw_corners(), psm=psm)
                 for it in items:
                     if it["text"] not in all_texts:
                         all_texts.append(it["text"])

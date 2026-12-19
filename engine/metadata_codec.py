@@ -39,11 +39,11 @@ def sha256_file(path: Path) -> str:
 
 
 def build_gb45438_record(
-    producer: str = "SAIG-Item51-Studio",
+    producer: str = "墨以文创",
     produce_id: str | None = None,
     propagator: str | None = None,
     propagate_id: str | None = None,
-    model: str = "SAIG-AIGC-Tool",
+    model: str = "墨以文创标识工具",
     reserved1: str = "",
     reserved2: str = "",
     existing: dict[str, Any] | None = None,
@@ -87,7 +87,7 @@ def build_xmp_packet(aigc_record: dict[str, Any]) -> bytes:
         '    xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
         f'   <aigc:AIGC>{aigc_escaped}</aigc:AIGC>\n'
         '   <iptcExt:DigitalSourceType>http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia</iptcExt:DigitalSourceType>\n'
-        '   <xmp:CreatorTool>SAIG-AIGC-Mark/1.0 (GB 45438-2025)</xmp:CreatorTool>\n'
+        '   <xmp:CreatorTool>墨以 AI 标识工具</xmp:CreatorTool>\n'
         f'   <dc:creator><rdf:Seq><rdf:li>{producer_escaped}</rdf:li></rdf:Seq></dc:creator>\n'
         '  </rdf:Description>\n'
         ' </rdf:RDF>\n'
@@ -266,7 +266,7 @@ def write_implicit_metadata(
         prev = read_implicit_metadata(existing_source_path)
         if prev.get("aigc"):
             aigc_record = build_gb45438_record(
-                producer=aigc_record.get("ContentProducer", "SAIG"),
+                producer=aigc_record.get("ContentProducer", "墨以文创"),
                 propagator=aigc_record.get("ContentPropagator"),
                 existing=prev["aigc"],
             )
@@ -282,13 +282,13 @@ def write_implicit_metadata(
         pnginfo.add_text("AIGC_JSON", aigc_ascii)
         pnginfo.add_text("AI_Generated", "true")
         pnginfo.add_text("XML:com.adobe.xmp", xmp_bytes.decode("utf-8"))
-        pnginfo.add_text("Software", "SAIG-AIGC-Mark/1.0 (GB 45438-2025)")
+        pnginfo.add_text("Software", "墨以 AI 标识工具")
         img.save(out, format="PNG", pnginfo=pnginfo, compress_level=1)
     elif ext in (".jpg", ".jpeg"):
         rgb = img.convert("RGB")
         exif = rgb.getexif()
         exif[270] = f"AIGC:{aigc_json}"  # ImageDescription
-        exif[305] = "SAIG-AIGC-Mark/1.0 (GB 45438-2025)"  # Software
+        exif[305] = "墨以 AI 标识工具"  # Software
         buf = io.BytesIO()
         rgb.save(buf, format="JPEG", quality=94, subsampling=0, exif=exif.tobytes())
         final_bytes = _inject_jpeg_segments(buf.getvalue(), xmp_bytes, aigc_json)
@@ -296,7 +296,7 @@ def write_implicit_metadata(
     elif ext == ".webp":
         exif = img.getexif()
         exif[270] = f"AIGC:{aigc_json}"
-        exif[305] = "SAIG-AIGC-Mark/1.0 (GB 45438-2025)"
+        exif[305] = "墨以 AI 标识工具"
         img.save(out, format="WEBP", quality=92, exif=exif.tobytes(), xmp=xmp_bytes)
     else:
         # Default fallback to PNG

@@ -295,7 +295,7 @@ def render_editorial_product_mockup(pattern_img: Image.Image, product_key: str, 
         card.paste(art, (border, border))
         ImageDraw.Draw(card).rectangle([0, 0, pw - 1, ph - 1], outline=(224, 220, 214, 255), width=2)
         canvas.alpha_composite(card, (px, py))
-        caption = f"{title_zh} · 明信片实拍质感打样（148×100mm · 350g哑粉白卡 · 3mm出血）"
+        caption = f"{title_zh} · 明信片打样示意（148×100mm · 350g哑粉白卡 · 3mm出血）"
 
     elif product_key == "tote_bag":
         # High-craft unbleached cotton canvas tote bag flat-lay
@@ -321,7 +321,7 @@ def render_editorial_product_mockup(pattern_img: Image.Image, product_key: str, 
         # Slight cotton fabric multiply feel
         canvas.alpha_composite(art, (bx + (bw - aw) // 2, by + 76))
         draw.rectangle([bx + (bw - aw) // 2, by + 76, bx + (bw - aw) // 2 + aw, by + 76 + ah], outline=(218, 210, 198, 160), width=1)
-        caption = f"{title_zh} · 帆布袋实拍质感打样（印面 240×280mm · 12安纯棉 · 5mm出血）"
+        caption = f"{title_zh} · 帆布袋打样示意（印面 240×280mm · 12安纯棉 · 5mm出血）"
 
     else:
         # Glossy rounded acrylic fridge magnet with realistic specular highlight & thickness bevel
@@ -425,7 +425,7 @@ def generate_live_ai_bundle(
     if os.environ.get("SAIG_OFFLINE_EVAL") == "1" and not preferred_provider:
         bundle = fallback_bundle(custom_topic=clean_topic, out_root=out_root)
         bundle["image_provider"] = "cc0_archival"
-        bundle["image_provider_label"] = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
+        bundle["image_provider_label"] = "预置高清素材（公有领域馆藏 + 江岸建筑套色）"
         return bundle
 
     t0 = time.perf_counter()
@@ -440,7 +440,9 @@ def generate_live_ai_bundle(
     # 1. DeepSeek Flash (OpenDesign) designs bespoke concepts (graceful fallback only if key absent)
     base, lkey, _ = _llm_cfg()
     is_local = "127.0.0.1" in base or "localhost" in base
-    if lkey or is_local:
+    if preferred_provider == 'cc0_archival':
+        concepts, actual_llm_model = _fallback_three_concepts(clean_topic, count=target_n, style=style)
+    elif lkey or is_local:
         try:
             concepts, actual_llm_model = _design_three_concepts(
                 clean_topic,
@@ -465,20 +467,20 @@ def generate_live_ai_bundle(
         )
         slug = re.sub(r"[^a-zA-Z0-9_]+", "", str(c.get("slug") or f"s{idx}")).lower()[:16] or f"s{idx}"
         series_id = f"ai_{run_tag}_{idx}_{slug}"
-        title_zh = str(c.get("title_zh") or f"{clean_topic} · 系列 {idx}")
+        title_zh = str(pmeta.get('title_zh') or c.get("title_zh") or f"{clean_topic} · 系列 {idx}")
         subtitle_en = str(c.get("subtitle_en") or f"JIANG'AN CREATIVE · 0{idx}")
-        heritage_note = str(c.get("heritage_note") or "尊重江岸历史建筑原貌与街区风貌")
-        style_tag = str(c.get("style_tag") or "AI 原创文创插画")
+        heritage_note = str(pmeta.get('heritage_note') or c.get("heritage_note") or "尊重江岸历史建筑原貌与街区风貌")
+        style_tag = str(pmeta.get('style_tag') or c.get("style_tag") or "AI 原创文创插画")
         src_desc = pmeta.get("source_materials") or f"文创图案生成（主题：{clean_topic}，无第三方受限版权素材）"
         lic_name = pmeta.get("license_name") or "AI原创生成 / CC0 公有领域"
-        img_model_tag = pmeta.get("provider_label") or "CC0 高精版画离线引擎"
+        img_model_tag = pmeta.get("provider_label") or "预置高清素材"
 
         land_art = ImageOps.fit(raw_img, (3600, 2520), method=Image.Resampling.LANCZOS)
         marked_land = add_explicit_mark(land_art, label_text="AI生成文创 · 墨以文化", position="br")
 
         art_path = patterns_dir / f"P0{idx}_{series_id}.png"
         aigc_rec = build_gb45438_record(
-            producer="江岸区墨以文化·SAIG文创助手",
+            producer="江岸区墨以文化·文创助手",
             model=f"{actual_llm_model}+{pmeta.get('provider_id', 'cc0')}",
             reserved1=f"topic={clean_topic[:24]};series={series_id};aspect={aspect}",
         )
@@ -540,7 +542,7 @@ def generate_live_ai_bundle(
                 "bleed_mm": int(pspec["bleed_mm"]),
                 "effective_dpi": round(float(pdf_verify.get("effective_dpi") or pdf_verify.get("embedded_dpi") or 360.0)),
                 "paper": pspec["material"],
-                "source_license": f"{lic_name}（双标）",
+                "source_license": f"{lic_name}（AI 标识）",
                 "pdf_url": f"/{rel_pdf_path}",
                 "mockup_url": f"/outputs/mockups/{mockup_path.name}",
             })
@@ -585,7 +587,7 @@ def generate_live_ai_bundle(
     bundle_results: list[dict[str, Any]] = []
     flat_pdfs: list[dict[str, Any]] = []
     active_prov_id = "cc0_archival"
-    active_prov_label = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
+    active_prov_label = "预置高清素材（公有领域馆藏 + 江岸建筑套色）"
 
     for entry, series_pdfs, reg_payload in built:
         pmeta = entry.pop("provider_meta", {})

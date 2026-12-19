@@ -70,6 +70,45 @@ def init_registry(db_path: Path = REGISTRY_DB) -> None:
     conn.close()
 
 
+
+# Only these published, dual-marked preset revisions were reviewed. Never
+# accept arbitrary file drift as a new baseline or replace a historic row.
+PUBLISHED_PRESETS = {
+    "patterns/P01_bagong_redbrick.png": "8b3c03fec6ddcc094ed6ede6b7a3fcdde8acb646c6ba6413e97d53d56778749a",
+    "patterns/P02_lihuangpi_museum.png": "8b0b20d06fe0eea2d7090c34048104ba69e5383cf3b9864f3910ae00413b6eff",
+    "patterns/P03_pinghe_1905.png": "0f55e11182a5754254acb8833afc40095b15261e24db4167ec57118263b948ff"
+}
+
+
+def register_preset_revisions(manifest, outputs, db_path):
+    from .metadata_codec import sha256_file
+    versions = {}
+    with _conn(db_path) as db:
+        for item in manifest.get('patterns', []):
+            rel = item.get('pattern_rel', '')
+            expected = PUBLISHED_PRESETS.get(rel)
+            if not expected or not item.get('registry_work_id'):
+                continue
+            old_id = item['registry_work_id']
+            old = db.execute('SELECT * FROM works_registry WHERE work_id=? AND order_id=?', (old_id, '#22')).fetchone()
+            if not old or old['sha256'] == expected or _clean_rel_path(old['file_path']) != 'outputs/' + rel:
+                continue
+            path = outputs / rel
+            if not path.is_file() or sha256_file(path) != expected:
+                continue
+            revision = old_id + '-' + expected[:12]
+            db.execute('''INSERT OR IGNORE INTO works_registry
+                (work_id,order_id,title,file_path,sha256,generation_mode,model_or_tool,
+                 source_materials,license,explicit_marked,implicit_marked,compliance_status,created_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)''',
+                (revision, old['order_id'], old['title'], old['file_path'], expected,
+                 old['generation_mode'], old['model_or_tool'], old['source_materials'],
+                 old['license'], 1, 1, 'PASS', datetime.now(timezone.utc).isoformat()))
+            registered = db.execute('SELECT sha256 FROM works_registry WHERE work_id=?', (revision,)).fetchone()
+            if registered and registered['sha256'] == expected:
+                versions[old_id] = (revision, expected)
+    return versions
+
 def register_work(
     *,
     title: str,
@@ -77,7 +116,7 @@ def register_work(
     sha256: str,
     order_id: str = "#25",
     generation_mode: str = "ai_generated",
-    model_or_tool: str = "SAIG-AIGC-Tool",
+    model_or_tool: str = "墨以文创标识工具",
     source_materials: str = "自有原创 / 公有领域历史建筑资料",
     license_name: str = "自有授权 / 公有领域 (CC0/自有)",
     explicit_marked: bool = True,
@@ -163,9 +202,9 @@ def export_registry(fmt: str = "csv", order_id: str | None = None, db_path: Path
         return json.dumps({"count": len(rows), "items": rows}, ensure_ascii=False, indent=2)
     if fmt == "md":
         lines = [
-            "# 作品素材来源与 AIGC 合规登记表",
+            "# 作品素材来源与 AI 标识登记表",
             "",
-            "| 编号 | 订单 | 作品名称 | 创作方式 | 工具/模型 | 素材来源 | 许可协议 | 显式标识 | 隐式标识 | 合规状态 |",
+            "| 编号 | 作品名称 | 创作方式 | 工具 | 素材来源 | 许可协议 | 画面角标 | 文件内嵌信息 | 标识状态 |",
             "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for r in rows:

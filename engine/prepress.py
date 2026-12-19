@@ -303,7 +303,7 @@ def generate_print_pdf(
     raw_pdf_buf = io.BytesIO()
     c = canvas.Canvas(raw_pdf_buf, pagesize=(media_w_mm * mm, media_h_mm * mm))
     c.setTitle(f"{spec.material_id} {spec.name} 印刷文件")
-    c.setAuthor("SAIG-Item55-Prepress-Engine")
+    c.setAuthor("蜂鸟创意印前工具")
     c.setSubject(f"材质:{spec.material} 成品:{spec.width_mm}x{spec.height_mm}mm 出血:{spec.bleed_mm}mm")
 
     # 1. 铺满 BleedBox 的镜像出血设计稿

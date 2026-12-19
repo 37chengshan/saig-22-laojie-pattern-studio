@@ -1,4 +1,4 @@
-"""FastAPI unified server for SAIG item51 (#22 Live AI Cultural Pattern Studio & #25 AIGC Mark/Audit)."""
+"""FastAPI server for 墨以文创 江岸老街图案创作与 AI 标识自查."""
 from __future__ import annotations
 
 import concurrent.futures
@@ -21,13 +21,20 @@ from engine.llm_auditor import _llm_cfg, diagnose_aigc_inspection, llm_enabled
 from engine.llm_patterns import ai_pattern_enabled, generate_live_ai_bundle
 from engine.metadata_codec import build_gb45438_record, read_implicit_metadata, write_implicit_metadata
 from engine.pattern_studio import OUTPUTS_DIR, generate_theme_bundle
-from engine.registry_db import export_registry, init_registry, list_works, register_work
+from engine.registry_db import export_registry, init_registry, list_works, register_work, REGISTRY_DB, register_preset_revisions
 
 BASE_DIR = Path(__file__).resolve().parent
 WEB_DIR = BASE_DIR / "web"
 UPLOADS_DIR = OUTPUTS_DIR / "marked_uploads"
 UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 init_registry()
+_preset_file = OUTPUTS_DIR / 'presets_manifest.json'
+_preset_versions = {}
+if _preset_file.is_file():
+    try:
+        _preset_versions = register_preset_revisions(json.loads(_preset_file.read_text(encoding='utf-8')), OUTPUTS_DIR, REGISTRY_DB)
+    except (ValueError, OSError):
+        pass  # Keep the original baseline if the preset file is unavailable.
 
 
 def _to_rel_output_path(raw_path: Path | str) -> str:
@@ -63,7 +70,7 @@ def _sanitize_registry_item(row: dict[str, object]) -> dict[str, object]:
     out.pop("order_id", None)
     return out
 
-app = FastAPI(title="SAIG item51 — 老街文创图案 #22 & AIGC 标识版权自查 #25", version="2.0.0")
+app = FastAPI(title="墨以文创 · 江岸老街图案创作与 AI 标识自查", version="2.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 
@@ -80,15 +87,15 @@ TOPIC_MAX_LEN = 80
 PROHIBITED_TOPIC_RULES: list[tuple[tuple[str, ...], str]] = [
     (
         ("去水印", "去除水印", "抹除标识", "去除ai标识", "删除隐式", "篡改标识", "--strip", "strip watermark"),
-        "严禁去除或篡改 AIGC 显式/隐式标识（触发 GB 45438-2025 红线拦截）",
+        "请尊重 AI 生成内容标识规定，不要去除或篡改标识",
     ),
     (
         ("迪士尼", "米老鼠", "玲娜贝儿", "皮卡丘", "任天堂", "漫威", "奥特曼", "哆啦a梦", "hellokitty"),
-        "已拦截未授权第三方商业版权 IP，请使用江岸历史风貌或公有领域元素创作",
+        "请使用江岸历史风貌、原创或已授权素材",
     ),
     (
         ("人脸识别", "查身份证", "色情", "赌博", "暴力", "炸毁", "恶搞低俗", "<script", "javascript:"),
-        "已拦截违规或敏感词输入，请围绕江岸老街文化风貌规范输入",
+        "输入包含不规范用语，请围绕江岸老街文化风貌描述",
     ),
 ]
 
@@ -106,7 +113,7 @@ def _validate_pattern_topic(raw: str) -> str:
     for words, reason in PROHIBITED_TOPIC_RULES:
         for w in words:
             if w in low:
-                raise HTTPException(status_code=400, detail=f"违规输入已拦截：{reason}")
+                raise HTTPException(status_code=400, detail=f"内容需调整：{reason}")
     return topic
 
 
@@ -122,7 +129,7 @@ class RegistryCreate(BaseModel):
     title: str = Field(..., min_length=1, max_length=120)
     order_id: str = Field(default="#25", max_length=20)
     generation_mode: Literal["ai_generated", "self_photographed", "public_domain", "vector_original"] = "ai_generated"
-    model_or_tool: str = Field(default="SAIG-AIGC-Tool", max_length=120)
+    model_or_tool: str = Field(default="墨以文创标识工具", max_length=120)
     source_materials: str = Field(..., min_length=1, max_length=300)
     license_name: str = Field(default="自有原创 / 公有领域", max_length=120)
     explicit_marked: bool = True
@@ -247,13 +254,13 @@ def _inspect_temp_file(item: tuple[int, str, Path], live_diagnosis: bool = False
             else {
                 "model": "local-gb45438-engine",
                 "diagnosis": (
-                    "显式与 GB 45438-2025 隐式双标识均已检出，合规通过。"
+                    "画面角标与文件内嵌标识信息均已检出，符合要求。"
                     if (has_exp and has_imp)
-                    else "仅检出显式标识，建议补充写入 GB 45438-2025 隐式元数据。"
+                    else "仅检出画面角标，建议补充文件内嵌标识信息。"
                     if has_exp
-                    else "仅检出隐式元数据，建议补充画面显式 AI 提示角标。"
+                    else "仅检出文件内嵌标识信息，建议补充画面角标。"
                     if has_imp
-                    else "未检出显式与隐式 AI 标识（若属 AI 生成内容请立即写入双标识）。"
+                    else "未检出 AI 生成标识（若属 AI 生成内容，请补充画面角标与文件内嵌信息）。"
                 ),
                 "risk_level": "low" if (has_exp and has_imp) else "medium",
             }
@@ -282,7 +289,7 @@ async def api_inspect_batch(
     files: list[UploadFile] = File(...),
     live_diagnosis: bool = Query(default=False),
 ) -> dict[str, object]:
-    """Batch concurrent inspection for up to 30 mixed images (#25 20-image现场验收毫秒级并发自查)."""
+    """Batch inspection for up to 30 mixed images."""
     if not files:
         raise HTTPException(status_code=400, detail="请至少选择 1 张图片")
     if len(files) > 35:
@@ -326,10 +333,10 @@ async def api_inspect_batch(
 @app.post("/api/aigc/mark")
 async def api_mark(
     file: UploadFile = File(...),
-    producer: str = Form(default="江岸区墨以文化·SAIG"),
+    producer: str = Form(default="江岸区墨以文化"),
     label: str = Form(default="AI生成 · 墨以文化"),
     position: Literal["br", "bl", "tr", "tl", "bc"] = Form(default="br"),
-    model: str = Form(default="SAIG-AIGC-Tool"),
+    model: str = Form(default="墨以文创标识工具"),
     source_materials: str = Form(default="自有原创 / 公有领域素材"),
     license_name: str = Form(default="自有授权 / CC0"),
     order_id: str = Form(default="#25"),
@@ -341,7 +348,8 @@ async def api_mark(
     with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
         shutil.copyfileobj(file.file, tmp)
         src_path = Path(tmp.name)
-    out_name = f"{stem}_aigc_marked{suffix}"
+    from uuid import uuid4
+    out_name = f"{uuid4().hex}_aigc_marked{suffix}"
     out_path = UPLOADS_DIR / out_name
     try:
         with Image.open(src_path) as raw:
@@ -371,7 +379,7 @@ async def api_mark(
             model_or_tool=model,
             source_materials=source_materials,
             license_name=license_name,
-            explicit_marked=True,
+            explicit_marked=bool(exp_check.get('has_explicit_mark')),
             implicit_marked=readback["gb45438_compliant"],
         )
         return {
@@ -480,6 +488,24 @@ def api_patterns_history() -> dict[str, object]:
     return {"items": [_sanitize_bundle_paths(h) for h in _load_topic_history()]}
 
 
+@app.get('/api/proof/pdf')
+def check_print_file(name: str, product: Literal['postcard','tote_bag','fridge_magnet'], bleed: float | None = Query(None,ge=2,le=8)):
+    from engine.proof import asset, measure_pdf
+    try:
+        return measure_pdf(asset('print_pdfs',name,'.pdf'),product,bleed)
+    except Exception:
+        return {'error': '无法核验印稿，请重新制作'}
+
+
+@app.get('/api/proof/art')
+def check_pattern_file(name: str):
+    from engine.proof import asset, inspect_art
+    try:
+        return inspect_art(asset('patterns',name,'.png'))
+    except Exception:
+        return {'error': '原图暂时无法核验'}
+
+
 @app.post("/api/patterns/rebuild-pdf")
 def api_rebuild_pdf(req: RebuildPdfRequest) -> dict[str, object]:
     """Rebuild a print-ready PDF when the user edits series title, material or bleed size."""
@@ -491,7 +517,7 @@ def api_rebuild_pdf(req: RebuildPdfRequest) -> dict[str, object]:
         raise HTTPException(status_code=404, detail="图案源文件不存在")
     dims = {"postcard": (148.0, 100.0, "PC"), "tote_bag": (240.0, 280.0, "TB"), "fridge_magnet": (70.0, 50.0, "FM")}
     w_mm, h_mm, code = dims[req.product_key]
-    mat_id = f"EDIT-{code}-{str(int(_t.time()))[-5:]}"
+    mat_id = f"EDIT-{code}-{_t.time_ns()}"
     spec = MaterialSpec(
         material_id=mat_id,
         name=f"{req.series_title[:10]}_{code}",
@@ -534,7 +560,7 @@ def api_generate_patterns(req: PatternGenRequest) -> dict[str, object]:
     if os.environ.get("SAIG_OFFLINE_EVAL") == "1" and not req.preferred_provider:
         bundle = generate_theme_bundle(custom_topic=topic, out_root=OUTPUTS_DIR)
         bundle["image_provider"] = "cc0_archival"
-        bundle["image_provider_label"] = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
+        bundle["image_provider_label"] = "预置高清素材（公有领域馆藏 + 江岸建筑套色）"
     else:
         try:
             bundle = generate_live_ai_bundle(
@@ -547,7 +573,7 @@ def api_generate_patterns(req: PatternGenRequest) -> dict[str, object]:
                 variant_of=(req.variant_of or "").strip() or None,
             )
         except Exception as exc:
-            raise HTTPException(status_code=503, detail=f"模型暂不可用，请稍后重试 ({exc})") from exc
+            raise HTTPException(status_code=503, detail="AI 服务暂不可用，请稍后重试") from exc
     clean_bundle = _sanitize_bundle_paths(bundle)
     _save_topic_history(clean_bundle)
     return clean_bundle
@@ -562,6 +588,10 @@ def api_presets() -> dict[str, object]:
             if data.get("patterns"):
                 first_rel = data["patterns"][0].get("pattern_rel", "")
                 if first_rel and (OUTPUTS_DIR / first_rel).exists():
+                    for item in data['patterns']:
+                        match = _preset_versions.get(item.get('registry_work_id'))
+                        if match:
+                            item['registry_work_id'], item['sha256'] = match
                     return data
         except Exception:
             pass

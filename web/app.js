@@ -1,4 +1,4 @@
-/* 墨以文创 · 江岸老街图案创作台 (#22 Flow/Kling/Figma 创意工作台) + AIGC 显隐双标与版权自查台 (#25) */
+/* 墨以文创 · 江岸老街图案创作台与 AI 内容标识自查 */
 
 const STORE_KEY = 'saig_heritage_flow_r11_v1';
 const SB_KEY = 'saig_heritage_sb_collapsed_v1';
@@ -26,11 +26,11 @@ try {
 }
 
 const PROVIDER_FRIENDLY_MAP = {
-  auto: '预置高清 + DeepSeek 路由',
-  gflow: 'Google Flow 生图接口',
-  image_api_base: '云端生图接口',
-  custom_img_endpoint: '自定义 LoRA 端点',
-  cc0_archival: '预置高清版画引擎',
+  auto: '智能选择（预置高清优先）',
+  gflow: '云端出图',
+  image_api_base: '云端出图',
+  custom_img_endpoint: '自定义出图',
+  cc0_archival: '预置高清素材',
 };
 
 const STYLE_OPTIONS = [
@@ -65,22 +65,22 @@ const QUICK_EXAMPLES = [
 const PROHIBITED_CLIENT_RULES = [
   {
     words: ['去水印', '去除水印', '抹除标识', '去除ai标识', '删除隐式', '篡改标识', '--strip', 'strip watermark'],
-    reason: '严禁去除或篡改 AIGC 显隐式标识（触发 GB 45438-2025 红线拦截）',
+    reason: '请尊重 AI 生成内容标识规定，不要去除或篡改标识',
   },
   {
     words: ['迪士尼', '米老鼠', '玲娜贝儿', '皮卡丘', '任天堂', '漫威', '奥特曼', '哆啦a梦', 'hellokitty'],
-    reason: '已拦截未授权第三方商业版权 IP，请围绕江岸历史建筑与公有领域元素创作',
+    reason: '请使用原创或已授权素材，围绕江岸历史建筑与公有领域元素创作',
   },
   {
     words: ['人脸识别', '查身份证', '色情', '赌博', '暴力', '炸毁', '恶搞低俗', '<script', 'javascript:'],
-    reason: '已拦截违规或敏感词输入，请规范描述老街文创设计主题',
+    reason: '内容不符合要求，请规范描述老街文创设计主题',
   },
 ];
 
 function validatePromptInput(raw) {
   const topic = String(raw || '').trim();
   if (!topic) {
-    return { ok: false, msg: '提示词不能为空：请输入江岸文创画面构想，或直接点击上方快捷示例卡' };
+    return { ok: false, msg: '请写下想画的内容或修改要求' };
   }
   if (topic.length > TOPIC_MAX_LEN) {
     return { ok: false, msg: `提示词超长（当前 ${topic.length} 字，上限 ${TOPIC_MAX_LEN} 字），请精简核心意象后再生成` };
@@ -89,7 +89,7 @@ function validatePromptInput(raw) {
   for (const rule of PROHIBITED_CLIENT_RULES) {
     for (const w of rule.words) {
       if (low.includes(w)) {
-        return { ok: false, msg: `违规输入已拦截：${rule.reason}` };
+        return { ok: false, msg: `内容不符合要求：${rule.reason}` };
       }
     }
   }
@@ -99,12 +99,12 @@ function validatePromptInput(raw) {
 function sanitizeUiText(raw) {
   if (raw == null) return '';
   let s = String(raw);
-  s = s.replace(/\/Users\/[^\s"'<>]+/g, '本地安全归档库');
-  s = s.replace(/IMAGE_API_BASE\s*\([^)]*\)/gi, '云端生图接口');
-  s = s.replace(/gflow\s*\([^)]*\)/gi, 'Google Flow 生图接口');
-  s = s.replace(/CUSTOM_IMG_ENDPOINT\s*\([^)]*\)/gi, '自定义 LoRA 端点');
-  s = s.replace(/SAIG-AIGC-Pipeline|SAIG-AIGC-Tool/gi, '墨以双标编码器');
-  s = s.replace(/WC22-/g, 'WC-');
+  s = s.replace(/\/Users\/[^\s"'<>]+/g, '安全归档库');
+  s = s.replace(/IMAGE_API_BASE\s*\([^)]*\)/gi, '云端出图');
+  s = s.replace(/gflow\s*\([^)]*\)/gi, '云端出图');
+  s = s.replace(/CUSTOM_IMG_ENDPOINT\s*\([^)]*\)/gi, '自定义出图');
+  s = s.replace(/SAIG-AIGC-Pipeline|SAIG-AIGC-Tool/gi, '墨以标识写入器');
+  s = s.replace(/，{2,}/g, '，');
   s = s.replace(/#\d{2}\b/g, '');
   return s.trim();
 }
@@ -112,11 +112,11 @@ function sanitizeUiText(raw) {
 function friendlyProviderName(idOrLabel) {
   const k = String(idOrLabel || '').trim();
   if (PROVIDER_FRIENDLY_MAP[k]) return PROVIDER_FRIENDLY_MAP[k];
-  if (/cc0|离线|版画/i.test(k)) return '预置高清版画引擎';
-  if (/gflow|imagen/i.test(k)) return 'Google Flow 生图接口';
-  if (/image_api|gemini/i.test(k)) return '云端生图接口';
-  if (/custom/i.test(k)) return '自定义 LoRA 端点';
-  return sanitizeUiText(k) || '预置高清版画引擎';
+  if (/cc0|离线|版画/i.test(k)) return '预置高清素材';
+  if (/gflow|imagen/i.test(k)) return '云端出图';
+  if (/image_api|gemini/i.test(k)) return '云端出图';
+  if (/custom/i.test(k)) return '自定义出图';
+  return sanitizeUiText(k) || '预置高清素材';
 }
 
 const FALLBACK_PRESETS = {
@@ -137,9 +137,9 @@ const FALLBACK_PRESETS = {
       fallback_img: 'static/assets/cc0/lacquer_landscape.jpg',
       registry_work_id: 'WC-P01-BAGONG',
       products: [
-        { product_key: 'postcard', product_name: '明信片', material_id: 'WC01-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC01-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-PC_preview.png', verify: { embedded_dpi: 618 } },
-        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC01-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC01-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-TB_preview.png', verify: { embedded_dpi: 318 } },
-        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC01-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC01-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-FM_preview.png', verify: { embedded_dpi: 420 } },
+        { product_key: 'postcard', product_name: '明信片', material_id: 'WC01-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC01-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-PC_preview.png', verify: {} },
+        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC01-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC01-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-TB_preview.png', verify: {} },
+        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC01-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC01-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC01-FM_preview.png', verify: {} },
       ],
     },
     {
@@ -149,15 +149,15 @@ const FALLBACK_PRESETS = {
       subtitle_en: 'LIHUANGPI ROAD · STREET MUSEUM',
       style_tag: '石青丝网印',
       heritage_note: '考据黎黄陂路沿线近代砖木拱窗与法桐街巷尺度',
-      source_materials: '公有领域馆藏纹样 + 原创矢量套色（双标登记）',
+      source_materials: '公有领域馆藏纹样 + 原创矢量套色（AI 标识登记）',
       license_name: 'CC0 / 自有原创',
       pattern_rel: 'patterns/P02_lihuangpi_museum.png',
       fallback_img: 'static/assets/cc0/ogival_brocade.jpg',
       registry_work_id: 'WC-P02-LIHUANGPI',
       products: [
-        { product_key: 'postcard', product_name: '明信片', material_id: 'WC02-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC02-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-PC_preview.png', verify: { embedded_dpi: 618 } },
-        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC02-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC02-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-TB_preview.png', verify: { embedded_dpi: 318 } },
-        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC02-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC02-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-FM_preview.png', verify: { embedded_dpi: 420 } },
+        { product_key: 'postcard', product_name: '明信片', material_id: 'WC02-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC02-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-PC_preview.png', verify: {} },
+        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC02-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC02-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-TB_preview.png', verify: {} },
+        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC02-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC02-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC02-FM_preview.png', verify: {} },
       ],
     },
     {
@@ -167,122 +167,23 @@ const FALLBACK_PRESETS = {
       subtitle_en: 'PINGHE PACKING PLANT · 1905',
       style_tag: '朱砂金箔印',
       heritage_note: '保留1905年汉口早期钢混工业桁架与红砖立面机理',
-      source_materials: '公有领域历史档案 + 原创版画设色（双标登记）',
+      source_materials: '公有领域历史档案 + 原创版画设色（AI 标识登记）',
       license_name: 'CC0 / 自有原创',
       pattern_rel: 'patterns/P03_pinghe_1905.png',
       fallback_img: 'static/assets/cc0/bats_lattice.jpg',
       registry_work_id: 'WC-P03-PINGHE',
       products: [
-        { product_key: 'postcard', product_name: '明信片', material_id: 'WC03-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC03-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-PC_preview.png', verify: { embedded_dpi: 618 } },
-        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC03-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC03-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-TB_preview.png', verify: { embedded_dpi: 318 } },
-        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC03-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC03-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-FM_preview.png', verify: { embedded_dpi: 420 } },
+        { product_key: 'postcard', product_name: '明信片', material_id: 'WC03-PC', bleed_mm: 3, material: '350g特种哑粉白卡', mockup_rel: 'mockups/WC03-PC_postcard_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-PC_preview.png', verify: {} },
+        { product_key: 'tote_bag', product_name: '帆布袋', material_id: 'WC03-TB', bleed_mm: 5, material: '12安本白纯棉帆布', mockup_rel: 'mockups/WC03-TB_tote_bag_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-TB_preview.png', verify: {} },
+        { product_key: 'fridge_magnet', product_name: '冰箱贴', material_id: 'WC03-FM', bleed_mm: 3, material: '亚克力滴胶+软磁贴', mockup_rel: 'mockups/WC03-FM_fridge_magnet_mockup.png', pdf_preview_rel: 'pdf_previews/WC03-FM_preview.png', verify: {} },
       ],
     },
   ],
 };
 
-function buildDefaultAuditSeeds(presets) {
-  const pats = (presets && presets.patterns) || [];
-  const p0 = pats[0] || {};
-  const p1 = pats[1] || {};
-  const pr0 = (p0.products && p0.products[0]) || {};
-  const thumb0 = pr0.mockup_rel
-    ? `/api/thumb?p=${encodeURIComponent(pr0.mockup_rel)}&w=480`
-    : 'static/assets/cc0/lacquer_landscape.jpg';
-  const raw0 = pr0.mockup_rel ? `/outputs/${pr0.mockup_rel.replace(/^\/?outputs\//, '')}` : thumb0;
-  const thumb1 = p0.pattern_rel
-    ? `/api/thumb?p=${encodeURIComponent(p0.pattern_rel)}&w=480`
-    : 'static/assets/cc0/ogival_brocade.jpg';
-  const raw1 = p0.pattern_rel ? `/outputs/${p0.pattern_rel.replace(/^\/?outputs\//, '')}` : thumb1;
-  const thumb2 = p1.pattern_rel
-    ? `/api/thumb?p=${encodeURIComponent(p1.pattern_rel)}&w=480`
-    : 'static/assets/cc0/bats_lattice.jpg';
-  const raw2 = p1.pattern_rel ? `/outputs/${p1.pattern_rel.replace(/^\/?outputs\//, '')}` : thumb2;
-  return [
-    {
-      code: 'CHK-01',
-      tag: '样机双标',
-      title: '巴公房子_石青金箔明信片.png',
-      thumb: thumb0,
-      sampleUrl: raw0,
-      explicit: true,
-      implicit: true,
-      confidence: 96,
-      ocr: 'AI生成·墨以',
-      channel: 'PNG iTXt + XMP',
-      status: 'pass',
-      rawAigc: {
-        Label: '1',
-        ContentProducer: 'MoYi-Cultural-Studio',
-        ProduceID: 'WC01-PC-1910',
-        ReservedCode1: 'GB45438-2025-VERIFIED',
-      },
-      diagnosis: '四角显式角标与 GB 45438-2025 隐式 iTXt 元数据双通道校验通过，原生成者字段完整锁定。',
-      diagModel: '双通道字节核验器',
-    },
-    {
-      code: 'CHK-02',
-      tag: '版画主图',
-      title: '巴公房子_红砖三角套色原图.png',
-      thumb: thumb1,
-      sampleUrl: raw1,
-      explicit: true,
-      implicit: true,
-      confidence: 98,
-      ocr: 'AI生成·墨以',
-      channel: 'PNG iTXt',
-      status: 'pass',
-      rawAigc: {
-        Label: '1',
-        ContentProducer: 'MoYi-Cultural-Studio',
-        ProduceID: 'WC01-ART-360DPI',
-        ReservedCode1: 'GB45438-2025-VERIFIED',
-      },
-      diagnosis: '显式角标清晰可辨，PNG iTXt 隐式 AIGC JSON 字节读回一致。',
-      diagModel: '双通道字节核验器',
-    },
-    {
-      code: 'CHK-03',
-      tag: '街巷系列',
-      title: '黎黄陂路_街头博物馆窗影.png',
-      thumb: thumb2,
-      sampleUrl: raw2,
-      explicit: true,
-      implicit: true,
-      confidence: 95,
-      ocr: 'AI生成·墨以',
-      channel: 'PNG iTXt',
-      status: 'pass',
-      rawAigc: {
-        Label: '1',
-        ContentProducer: 'MoYi-Cultural-Studio',
-        ProduceID: 'WC02-ART-360DPI',
-        ReservedCode1: 'GB45438-2025-VERIFIED',
-      },
-      diagnosis: '显隐式双标识均命中，符合印前交付与线上发布规范。',
-      diagModel: '双通道字节核验器',
-    },
-    {
-      code: 'CHK-04',
-      tag: '待补标样本',
-      title: '馆藏山水漆器底纹_CC0原片.jpg',
-      thumb: 'static/assets/cc0/water_wave.jpg',
-      sampleUrl: 'static/assets/cc0/water_wave.jpg',
-      explicit: false,
-      implicit: false,
-      confidence: 0,
-      ocr: '未检出',
-      channel: '未检出',
-      status: 'pending',
-      rawAigc: {
-        Label: '0',
-        Status: 'missing_gb45438_metadata',
-        Note: '可点击一键补写双标识生成合规副本',
-      },
-      diagnosis: '公有领域原始素材未含 AIGC 显隐式标识；若经 AI 二创合成，请一键补写双标识并登记台账。',
-      diagModel: '双通道字节核验器',
-    },
-  ];
+function buildDefaultAuditSeeds(presets){
+  const list=(presets?.patterns||[]).slice(0,3).filter(p=>p.pattern_rel).map(p=>({sampleUrl:'/outputs/'+p.pattern_rel,title:p.title_zh+'.png'}));
+  list.push({sampleUrl:'static/assets/cc0/water_wave.jpg',title:'水波纹.jpg'});return list;
 }
 
 function loadStore() {
@@ -319,7 +220,7 @@ const state = {
     ? saved.activePresets
     : FALLBACK_PRESETS,
   registry: [],
-  inspectHistory: Array.isArray(saved.inspectHistory) && saved.inspectHistory.length ? saved.inspectHistory : [],
+  inspectHistory: Array.isArray(saved.inspectHistory) ? saved.inspectHistory.filter(r=>r.sampleUrl?.startsWith('/outputs/') || r.downloadUrl?.startsWith('/outputs/')) : [],
   batchProgress: null,
   freshStampCode: '',
   selectedAuditCode: saved.selectedAuditCode || '',
@@ -342,7 +243,7 @@ const state = {
   editMaterial: '350g特种哑粉白卡',
   markLabel: 'AI生成 · 墨以文化',
   markPos: 'br',
-  markSource: '自有原创 / 公有领域馆藏素材',
+  markSource: '',
   patternMetaOpen: false,
   auditVerifyOpen: true,
   auditJsonOpen: false,
@@ -381,7 +282,7 @@ function saveStore() {
       prepressSort: state.prepressSort,
       inspectHistory: state.inspectHistory.slice(0, 60).map((r) => ({
         ...r,
-        thumb: r.thumb && r.thumb.startsWith('blob:') ? (r.sampleUrl || 'static/assets/cc0/lacquer_landscape.jpg') : r.thumb,
+        thumb: r.thumb && r.thumb.startsWith('blob:') ? (r.sampleUrl || '') : r.thumb,
       })),
     }));
   } catch (_) {}
@@ -432,6 +333,7 @@ function syncUrlState() {
   try {
     const u = new URL(window.location.href);
     u.searchParams.set('tab', state.tab);
+    if(currentArt && state.activeTopic) u.searchParams.set('work','current'); else u.searchParams.delete('work');
     if (state.tab === 'audit') {
       if (state.auditPage > 1) u.searchParams.set('auditPage', String(state.auditPage)); else u.searchParams.delete('auditPage');
       if (state.filterStatus !== 'all') u.searchParams.set('status', state.filterStatus); else u.searchParams.delete('status');
@@ -504,11 +406,11 @@ function deriveRegistryChannelInfo(r) {
   const imp = !!r.implicit_marked;
   const fp = String(r.file_path || '').toLowerCase();
   const isXmp = /\.(jpe?g|webp)$/.test(fp);
-  const impName = isXmp ? 'XMP' : 'PNG iTXt';
-  if (exp && imp) return { key: isXmp ? 'xmp' : 'itxt', isDual: true, label: `四角显式 + ${impName}` };
-  if (exp) return { key: 'pending', isDual: false, label: '仅显式角标（待补隐式）' };
-  if (imp) return { key: isXmp ? 'xmp' : 'itxt', isDual: false, label: `仅 ${impName}（待补显式）` };
-  return { key: 'pending', isDual: false, label: '待补显隐双标' };
+  const impName = '文件内嵌信息';
+  if (exp && imp) return { key: isXmp ? 'xmp' : 'itxt', isDual: true, label: `画面角标 + ${impName}` };
+  if (exp) return { key: 'pending', isDual: false, label: '仅画面角标（待补内嵌信息）' };
+  if (imp) return { key: isXmp ? 'xmp' : 'itxt', isDual: false, label: `仅 ${impName}（待补画面角标）` };
+  return { key: 'pending', isDual: false, label: '待补充 AI 标识' };
 }
 
 function formatRegTime(isoStr) {
@@ -530,21 +432,6 @@ function cselHtml(id, label, options, currentVal, extraCls = '', iconKey = '') {
   </div>`;
 }
 
-function resolveBleedMm(pr) {
-  if (typeof pr.bleed_mm === 'number') return pr.bleed_mm;
-  const v = pr.verify || {};
-  if (Array.isArray(v.bleed_mm) && Array.isArray(v.trim_mm) && v.bleed_mm.length === 2 && v.trim_mm.length === 2) {
-    const diff = Math.round((Number(v.bleed_mm[0]) - Number(v.trim_mm[0])) / 2);
-    if (diff > 0) return diff;
-  }
-  return pr.product_key === 'tote_bag' ? 5 : 3;
-}
-
-function resolveDpi(pr) {
-  const v = pr.verify || {};
-  return Math.round(Number(v.effective_dpi || v.embedded_dpi) || 360);
-}
-
 function getSeriesItems() {
   const bundle = state.presets || state.defaultPresets || FALLBACK_PRESETS;
   const pats = bundle.patterns || [];
@@ -552,7 +439,7 @@ function getSeriesItems() {
   return pats.map((p, i) => {
     const byKey = {};
     (p.products || []).forEach((pr) => { byKey[pr.product_key] = pr; });
-    const rawId = sanitizeUiText(p.registry_work_id || p.id || `WC0${i + 1}`);
+    const rawId = String(p.registry_work_id || p.id || `WC0${i + 1}`);
     const styles = ['石青金箔套色', '黎黄陂路丝网印', '朱砂金箔版画', '茶港织锦纹章'];
     const favKey = `${p.id || rawId}`;
     const curProd = byKey[state.product] || byKey.postcard || {};
@@ -576,9 +463,9 @@ function getSeriesItems() {
       sku: `WC0${i + 1}`,
       name: sanitizeUiText(p.title_zh || `江岸系列 ${i + 1}`),
       subtitleEn: p.subtitle_en || `JIANG'AN HERITAGE 0${i + 1}`,
-      heritageNote: sanitizeUiText(p.heritage_note || '尊重江岸历史建筑清水红砖与街巷原貌'),
-      sourceMaterials: sanitizeUiText(p.source_materials || '公有领域 CC0 / 原创双标登记'),
-      licenseName: sanitizeUiText(p.license_name || 'CC0 / 自有原创'),
+      heritageNote: sanitizeUiText(p.heritage_note || '请对照建筑原貌核实'),
+      sourceMaterials: sanitizeUiText(p.source_materials || ''),
+      licenseName: sanitizeUiText(p.license_name || ''),
       sha256: p.sha256 || '',
       styleTag: sanitizeUiText(p.style_tag || styles[i % styles.length]),
       aspect: p.aspect || bundleAspect,
@@ -593,42 +480,72 @@ function getSeriesItems() {
   });
 }
 
-function getAllPdfRows() {
-  const bundle = state.presets || state.defaultPresets || FALLBACK_PRESETS;
-  const pats = bundle.patterns || [];
-  const rows = [];
-  pats.forEach((p, idx) => {
-    const fallbackArt = p.pattern_rel
-      ? `/api/thumb?p=${encodeURIComponent(p.pattern_rel)}&w=480`
-      : (p.fallback_img || 'static/assets/cc0/lacquer_landscape.jpg');
-    (p.products || []).forEach((pr) => {
-      rows.push({
-        sku: sanitizeUiText(pr.material_id || `WC0${idx + 1}`),
-        series_title: sanitizeUiText(p.title_zh || ''),
-        product_label: sanitizeUiText(pr.product_name || pr.product_key),
-        trim_mm: pr.product_key === 'tote_bag' ? [240, 280] : pr.product_key === 'fridge_magnet' ? [70, 50] : [148, 100],
-        bleed_mm: resolveBleedMm(pr),
-        effective_dpi: resolveDpi(pr),
-        source_license: p.license_name ? `${sanitizeUiText(p.license_name)}（双标）` : '原创 / CC0（双标）',
-        pdf_url: pr.pdf_url || (pr.pdf_filename ? `/outputs/print_pdfs/${encodeURIComponent(pr.pdf_filename)}` : '/api/registry/export?format=csv'),
-        mockup_url: pr.mockup_rel ? `/api/thumb?p=${encodeURIComponent(pr.mockup_rel)}&w=480` : fallbackArt,
-      });
-    });
-  });
-  return rows;
+const productTypes=[['postcard','明信片','148 × 100'],['tote_bag','帆布袋','240 × 280'],['fridge_magnet','冰箱贴','70 × 50']];
+const pageNames={patterns:'图案创作',audit:'标识自查',prepress:'印刷文件',registry:'素材来源'};
+const proofUrl=(spec)=>spec?.pdf_filename?'/outputs/print_pdfs/'+encodeURIComponent(spec.pdf_filename):'';
+const proofKey=(spec)=>spec?.pdf_filename || '';
+const fileChecks=new Map();
+function checkFile(path){
+  if(!fileChecks.has(path))fileChecks.set(path,fetch(path,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).catch(()=>({error:'暂时无法检测'})));
+  return fileChecks.get(path);
 }
-
-const PREPRESS_COMPARATORS = {
-  sku: (a, b) => ZH_COLLATOR.compare(a.sku || '', b.sku || ''),
-  series: (a, b) => ZH_COLLATOR.compare(`${a.series_title || ''} ${a.product_label || ''}`, `${b.series_title || ''} ${b.product_label || ''}`),
-  trim: (a, b) => ((a.trim_mm?.[0] || 0) * (a.trim_mm?.[1] || 0)) - ((b.trim_mm?.[0] || 0) * (b.trim_mm?.[1] || 0)),
-  bleed: (a, b) => (Number(a.bleed_mm) || 0) - (Number(b.bleed_mm) || 0),
-  dpi: (a, b) => (Number(a.effective_dpi) || 0) - (Number(b.effective_dpi) || 0),
-  license: (a, b) => ZH_COLLATOR.compare(a.source_license || '', b.source_license || ''),
-  qc: (a, b) => (Number((a.effective_dpi || 0) >= 300) - Number((b.effective_dpi || 0) >= 300)) || ((Number(a.effective_dpi) || 0) - (Number(b.effective_dpi) || 0)),
-  download: (a, b) => ZH_COLLATOR.compare(a.pdf_url || '', b.pdf_url || ''),
-};
-
+function checkPdf(spec){
+  if(!proofKey(spec))return Promise.resolve({error:'缺少印稿'});
+  const q=new URLSearchParams({name:spec.pdf_filename,product:spec.product_key});
+  if(spec.bleed_mm)q.set('bleed',spec.bleed_mm);
+  return checkFile('/api/proof/pdf?'+q);
+}
+function signal(ok,label){return '<span class="result-flag '+(ok===true?'good':ok===false?'bad':'')+'">'+(ok===true?'✓ ':ok===false?'! ':'')+esc(label)+'</span>'}
+function measureLine(m){
+  if(m.error)return signal(null,m.error);
+  const equal=m.sides.every(x=>x===m.sides[0]);
+  return signal(m.trim_ok,m.trim.join('×')+' mm')+signal(m.bleed_ok,(equal?'出血 '+m.sides[0]:'四边 '+m.sides.join('/'))+' mm')+signal(m.dpi_ok,m.dpi+' DPI');
+}
+function sourceInfo(item){
+  const entry=state.registry.find(x=>x.work_id===item.id);
+  return {source:item.sourceMaterials||entry?.source_materials||'',license:item.licenseName||entry?.license||'',id:item.id,hash:item.sha256||entry?.sha256||''};
+}
+function sourceExport(items){
+  const rows=[['作品','登记编号','素材来源','授权','原图','印刷产品','净尺寸 mm','四边出血 mm','有效 DPI','印刷文件','画面角标','内嵌标识','原图 SHA256','建筑原貌对照']];
+  const word=v=>v==null?'待核验':v?'检出':'未检出';
+  return Promise.all(items.map(async it=>{
+    const info=sourceInfo(it), a=await checkArt(it);
+    for(const [key,name] of productTypes){const s=it.products[key];const p=await checkPdf(s);
+      rows.push([it.name,info.id,info.source||'待补充',info.license||'待核实',it.patternRel,name,p.trim?.join('×')||'未核验',p.sides?.join('/')||'未核验',p.dpi??'未核验',s?.pdf_filename||'缺文件',word(a.explicit),word(a.implicit),a.sha256||info.hash,it.heritageNote]);}
+  })).then(()=>{
+    const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replace(/^[=+@-]/,m=>"'"+m).replaceAll('"','""')+'"').join(',')).join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));a.download='文创素材来源表.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  });
+}
+function checkArt(it){return it?.patternRel?checkFile('/api/proof/art?name='+encodeURIComponent(it.patternRel.split('/').pop())):Promise.resolve({error:'缺少原图'})}
+function proofCards(series){
+ return '<section class="proof-list"><header><strong>'+esc(state.activeTopic||'老街三景')+'</strong><span id="proofSummary" role="status">正在读稿…</span><button data-recheck>重新检测</button></header>'+productTypes.map(([key,name,mm])=>'<div class="size-heading"><strong>'+name+'</strong><span>'+mm+' mm</span></div><div class="proof-grid">'+series.map(it=>{
+  const s=it.products[key];if(!s)return '<div>'+signal(null,'缺少印稿')+'</div>';
+  return '<article><button class="proof-image" data-print-product="'+key+'" data-idx="'+it.idx+'" aria-label="预览'+esc(it.name+name)+'"><img alt="'+esc(name)+'" src="/api/thumb?p='+encodeURIComponent(s.pdf_preview_rel||s.mockup_rel)+'&w=600"><span class="paper-badge" data-pdf-badge>检测中</span></button><div class="proof-line"><b>'+esc(it.name)+'</b>'+(proofUrl(s)?'<a href="'+esc(proofUrl(s))+'" download title="下载印稿 PDF">'+window.kicon('download:line',15)+' PDF</a>':'')+'</div><div class="proof-metrics" data-proof="'+it.idx+'" data-product="'+key+'"></div></article>';
+ }).join('')+'</div>').join('')+printOptions(series,productTypes)+'</section>';
+}
+function materialCards(series){return '<div class="material-grid">'+series.map(it=>{
+  const info=sourceInfo(it);
+  return '<article><button class="art-photo" data-zoom-idx="'+it.idx+'"><img alt="'+esc(it.name)+'" src="'+esc(it.artworkUrl)+'"></button><div class="proof-line"><b>'+esc(it.name)+'</b><a href="'+esc(it.downloadPngUrl)+'" download aria-label="下载原图">'+window.kicon('download:line',16)+'</a></div><div data-art="'+it.idx+'" class="proof-metrics">正在核验原图…</div><p>'+esc(info.source||'未登记来源')+'</p><small>'+esc(info.license||'授权待核实')+'</small><details><summary>建筑原貌对照</summary><p>'+esc(it.heritageNote)+'</p></details></article>';
+ }).join('')+'</div>'}
+function bindProofs(){
+ const series=getSeriesItems();let passed=0,done=0;
+ const cards=[...document.querySelectorAll('[data-proof]')],summary=document.getElementById('proofSummary');
+ cards.forEach(async el=>{
+   const s=series[Number(el.dataset.proof)]?.products[el.dataset.product],m=await checkPdf(s);if(!el.isConnected)return;
+   const badge=el.closest('article,figure')?.querySelector('[data-pdf-badge]');if(badge){badge.textContent=m.error?'待核验':m.passed?'规格通过':'待调整';badge.dataset.good=String(!!m.passed)}
+   if(el.closest('.sketch-results')&&m.passed){
+     el.innerHTML='<span class="proof-dot" aria-hidden="true"></span><span>出血 '+m.bleed+' mm</span><meter min="0" max="600" low="300" high="300" optimum="600" value="'+Math.min(600,m.dpi)+'" aria-label="分辨率"></meter><span>'+Math.floor(m.dpi)+' DPI</span>';
+     el.title='尺寸 '+m.trim.join('×')+' mm · 四边出血 '+m.sides.join('/')+' mm';
+   }else el.innerHTML=measureLine(m);done++;if(m.passed)passed++;
+   if(summary)summary.textContent=done<cards.length?'已检 '+done+'/'+cards.length:passed+' / '+(series.length*3)+' 份规格通过';
+ });
+ document.querySelectorAll('[data-art]').forEach(async el=>{const it=series[Number(el.dataset.art)],m=await checkArt(it);if(!el.isConnected)return;
+  const info=sourceInfo(it);el.innerHTML=m.error?signal(null,m.error):signal(m.explicit,m.explicit?'画面角标':'缺角标')+signal(m.implicit,m.implicit?'文件标识':'缺内嵌标识')+(info.hash&&m.sha256&&m.sha256!==info.hash?signal(false,'原图已变化'):'');
+ });
+ const exportBtn=document.querySelector('[data-sources]');if(exportBtn)exportBtn.onclick=async()=>{const next=startTask('核对原图','导出来源表');exportBtn.disabled=true;try{await Promise.all(series.map(checkArt));next();await sourceExport(series);next();toast('已导出当前作品的素材来源表')}catch{next(true)}finally{exportBtn.disabled=false}};
+ const recheck=document.querySelector('[data-recheck]');if(recheck)recheck.onclick=()=>{fileChecks.clear();renderMain()};
+}
 const AUDIT_COMPARATORS = {
   code: (a, b) => ZH_COLLATOR.compare(a.code || '', b.code || ''),
   title: (a, b) => ZH_COLLATOR.compare(sanitizeUiText(a.title || ''), sanitizeUiText(b.title || '')),
@@ -692,26 +609,26 @@ function getFilteredRegistryRows() {
 
 function renderProviderCapsule() {
   const chain = state.providerInfo?.chain || [
-    { id: 'gflow', configured: false, key_placeholder: '空 Key 占位' },
-    { id: 'image_api_base', configured: false, key_placeholder: '空 Key 占位' },
-    { id: 'custom_img_endpoint', configured: false, key_placeholder: '空 Key 占位' },
+    { id: 'gflow', configured: false, key_placeholder: '暂未开通' },
+    { id: 'image_api_base', configured: false, key_placeholder: '暂未开通' },
+    { id: 'custom_img_endpoint', configured: false, key_placeholder: '暂未开通' },
     { id: 'cc0_archival', configured: true, key_placeholder: '' },
   ];
-  const opts = [{ value: 'auto', label: '自动路由（预置高清 + DeepSeek）' }];
+  const opts = [{ value: 'auto', label: '智能选择（预置高清优先）' }];
   chain.forEach((p) => {
     opts.push({
       value: p.id,
-      label: `${friendlyProviderName(p.id)} · ${p.configured ? '已就绪' : '空Key占位(自动回退)'}`,
+      label: `${friendlyProviderName(p.id)} · ${p.configured ? '已就绪' : '暂未开通（自动切换）'}`,
     });
   });
   const curLbl = state.preferredProvider === 'auto'
-    ? '预置高清 + DeepSeek'
+    ? '智能选择（预置高清优先）'
     : friendlyProviderName(state.preferredProvider);
   return cselHtml('imgProvider', curLbl, opts, state.preferredProvider, 'up right', 'sparkles:duotone');
 }
 
 function renderBackFaceHtml(curSer, prodKey, prodSpec) {
-  const shaShort = curSer.sha256 ? curSer.sha256.slice(0, 16) + '…' : 'GB45438-2025-PASS';
+  const shaShort = curSer.sha256 ? curSer.sha256.slice(0, 16) + '…' : 'MOYI-1910-2026';
   if (prodKey === 'postcard') {
     return `
       <div class="postcard-back-top">
@@ -729,7 +646,7 @@ function renderBackFaceHtml(curSer, prodKey, prodSpec) {
           <div><strong>建筑考据：</strong>${esc(curSer.heritageNote)}</div>
           <div><strong>版权溯源：</strong>${esc(curSer.sourceMaterials)}</div>
           <div style="display:flex;gap:6px;margin-top:2px">
-            <span class="sa-pill ok">GB 45438-2025 双标</span>
+            <span class="sa-pill ok">AI 内容标识</span>
             <span class="sa-pill gold">${esc(curSer.styleTag)}</span>
           </div>
         </div>
@@ -738,11 +655,11 @@ function renderBackFaceHtml(curSer, prodKey, prodSpec) {
           <div class="postcard-line">TO · 收件人：________________</div>
           <div class="postcard-line">武汉市江岸区黎黄陂路街头博物馆</div>
           <div class="postcard-line">纸张：${esc(prodSpec.material)}</div>
-          <div class="postcard-line num" style="font-size:11px">指纹: ${esc(shaShort)}</div>
+          <div class="postcard-line num" style="font-size:11px">校验码: ${esc(shaShort)}</div>
         </div>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)">
-        <span>江岸区墨以文化 · 原创双标印制</span>
+        <span>江岸区墨以文化 · 原创设计印制</span>
         <span class="num">148×100mm · ≥300 DPI</span>
       </div>
     `;
@@ -753,17 +670,17 @@ function renderBackFaceHtml(curSer, prodKey, prodSpec) {
         <div style="font-size:13px;font-weight:700;color:var(--strong)">${esc(curSer.name)} · ${esc(prodSpec.name)}背面溯源卡</div>
         <div class="muted" style="font-size:11px">${prodSpec.size} · ${prodSpec.bleed}出血 · ${esc(prodSpec.material)}</div>
       </div>
-      <div class="postmark-ring"><span>印前质检</span><span>≥300 DPI</span><span>PASS</span></div>
+      <div class="postmark-ring"><span>印前质检</span><span>≥300 DPI</span><span>合格</span></div>
     </div>
     <div style="display:grid;gap:5px;font-size:11.5px;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:8px;padding:9px">
       <div><strong>作品登记号：</strong><span class="num">${esc(curSer.id)}</span>（${esc(curSer.licenseName)}）</div>
       <div><strong>建筑考据：</strong>${esc(curSer.heritageNote)}</div>
       <div><strong>版权溯源：</strong>${esc(curSer.sourceMaterials)}</div>
-      <div><strong>指纹摘要：</strong><span class="num">${esc(shaShort)}</span></div>
+      <div><strong>校验码摘要：</strong><span class="num">${esc(shaShort)}</span></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)">
-      <span>江岸区墨以文化 · 原创双标印制</span>
-      <span class="sa-pill ok">显式角标 + 隐式 iTXt/XMP</span>
+      <span>江岸区墨以文化 · 原创设计印制</span>
+      <span class="sa-pill ok">画面角标 + 文件内嵌信息</span>
     </div>
   `;
 }
@@ -774,112 +691,12 @@ function toggleSidebarCollapsed() {
   renderSidebar();
 }
 
-function renderSidebar() {
-  const sb = document.getElementById('sidebar');
-  sb.setAttribute('data-collapsed', state.sbCollapsed ? 'true' : 'false');
-  const isAudit = state.tab === 'audit' || state.tab === 'registry';
-  const series = getSeriesItems();
-  const pdfCnt = getAllPdfRows().length;
-  const favInCurCnt = series.filter((s) => s.isFav).length;
-  const totalFavCnt = state.favorites.length;
-
-  sb.innerHTML = `
-    <div class="sa-sb-head">
-      <div class="sa-brand" title="墨以文创工坊">
-        <span class="sb-ic">${window.kicon(isAudit ? 'shield:duotone' : 'landmark:duotone', 16)}</span>
-        <div class="sa-brand-txt"><b>墨以文创工坊</b></div>
-      </div>
-    </div>
-
-    <div class="sa-grp"><span>工作台</span></div>
-    <button type="button" class="sa-nav ${state.tab === 'patterns' ? 'on' : ''}" data-tab="patterns" title="图案创作台与作品网格">
-      <span class="sb-ic">${window.kicon('grid:duotone', 16)}</span>
-      <span class="sa-nav-lbl">图案创作台</span>
-      <span class="badge num">${series.length}</span>
-    </button>
-    <button type="button" class="sa-nav ${state.tab === 'audit' ? 'on' : ''}" data-tab="audit" title="AIGC 显隐双标与版权自查">
-      <span class="sb-ic">${window.kicon('shield:duotone', 16)}</span>
-      <span class="sa-nav-lbl">AIGC 标识自查</span>
-      <span class="badge num">${state.inspectHistory.length}</span>
-    </button>
-    <button type="button" class="sa-nav ${state.tab === 'prepress' ? 'on' : ''}" data-tab="prepress" title="印前裁切出血与 DPI 总表">
-      <span class="sb-ic">${window.kicon('printer:duotone', 16)}</span>
-      <span class="sa-nav-lbl">印前出血规格</span>
-      <span class="badge num">${pdfCnt}</span>
-    </button>
-    <button type="button" class="sa-nav ${state.tab === 'registry' ? 'on' : ''}" data-tab="registry" title="SQLite 双标版权登记台账">
-      <span class="sb-ic">${window.kicon('book-open:duotone', 16)}</span>
-      <span class="sa-nav-lbl">双标登记台账</span>
-      <span class="badge num">${state.registry.length}</span>
-    </button>
-
-    <div class="sa-grp"><span>素材与收藏</span></div>
-    <button type="button" class="sa-nav ${state.tab === 'patterns' && !state.activeTopic && !state.onlyFavorites ? 'on' : ''}" data-action="load-default-preset" title="内置示例：巴公房子经典三景">
-      <span class="sb-ic">${window.kicon('landmark:duotone', 16)}</span>
-      <span class="sa-nav-lbl">巴公房子经典三景</span>
-      <span class="badge num">3</span>
-    </button>
-    <button type="button" class="sa-nav ${state.tab === 'patterns' && state.onlyFavorites ? 'on' : ''}" data-action="toggle-fav-filter" title="筛选已收藏作品">
-      <span class="sb-ic">${window.kicon('heart:duotone', 16)}</span>
-      <span class="sa-nav-lbl">我的收藏夹</span>
-      <span class="badge num">${favInCurCnt || totalFavCnt}</span>
-    </button>
-
-    <div class="sa-grp"><span>历史生成回看</span><span class="num">${state.topicHistory.length}</span></div>
-    ${state.topicHistory.length ? state.topicHistory.slice(0, 7).map((h, idx) => `
-      <button type="button" class="sa-nav ${state.tab === 'patterns' && state.activeTopic === h.topic ? 'on' : ''}" data-history-idx="${idx}" title="点击回看：${esc(sanitizeUiText(h.topic))}">
-        <span class="sb-ic">${window.kicon('history:duotone', 16)}</span>
-        <span class="sa-nav-lbl">${esc(sanitizeUiText(h.topic))}</span>
-        <span class="badge num">${(h.patterns && h.patterns.length) || h.count || 3}</span>
-      </button>
-    `).join('') : '<div class="sb-hist-empty muted" style="padding:4px 10px;font-size:11px">自由生成后在此随时回看</div>'}
-
-    <div class="sa-sb-bottom">
-      <button type="button" class="sa-nav sb-collapse-row" data-action="toggle-sb" aria-expanded="${state.sbCollapsed ? 'false' : 'true'}" aria-label="${state.sbCollapsed ? '展开侧边栏' : '收起侧边栏'}" title="${state.sbCollapsed ? '展开侧边栏 (⌘B)' : '收起侧边栏 (⌘B)'}">
-        <span class="sb-ic">${window.kicon('panel-left:line', 16)}</span>
-        <span class="sa-nav-lbl">${state.sbCollapsed ? '展开侧栏' : '收起侧栏'}</span>
-        <span class="badge num">⌘B</span>
-      </button>
-      <div class="sa-sb-foot">
-        <span class="sb-ic sb-avatar" title="江岸墨以文创">${window.kicon('sparkles:duotone', 16)}</span>
-        <div class="sa-foot-meta" style="min-width:0;flex:1">
-          <div style="font-weight:600;font-size:12px;white-space:nowrap">江岸墨以文创</div>
-          <div class="muted" style="font-size:11px;white-space:nowrap">GB 45438 · ≥300 DPI</div>
-        </div>
-      </div>
-    </div>
-  `;
+function renderSidebar(){
+  const sb=document.getElementById('sidebar');sb.dataset.collapsed=String(state.sbCollapsed);sketchSidebar(sb);
 }
-
-function renderTopBar() {
-  const bar = document.getElementById('topBar');
-  const tabMeta = {
-    patterns: { icon: 'grid:duotone', title: '老街文创图案创作台' },
-    audit: { icon: 'shield:duotone', title: 'AIGC 标识与版权自查' },
-    prepress: { icon: 'printer:duotone', title: '印前出血规格总表' },
-    registry: { icon: 'book-open:duotone', title: '双标版权登记台账' },
-  }[state.tab] || { icon: 'grid:duotone', title: '老街文创图案创作台' };
-  const topSearchVal = state.tab === 'registry' ? state.regSearch : state.filterText;
-  const isDark = getTheme() === 'dark';
-  const themeAria = isDark ? '切换为浅色主题' : '切换为深色主题';
-  bar.innerHTML = `
-    <div class="sa-top-title">
-      ${window.kicon(tabMeta.icon, 15)}
-      <strong>${esc(tabMeta.title)}</strong>
-    </div>
-    <div class="sa-top-links sa-mob-tabs" role="tablist" aria-label="功能页签">
-      <button type="button" role="tab" aria-selected="${state.tab === 'patterns'}" class="${state.tab === 'patterns' ? 'on' : ''}" data-tab="patterns"><span>创作</span></button>
-      <button type="button" role="tab" aria-selected="${state.tab === 'audit'}" class="${state.tab === 'audit' ? 'on' : ''}" data-tab="audit"><span>自查</span></button>
-      <button type="button" role="tab" aria-selected="${state.tab === 'prepress'}" class="${state.tab === 'prepress' ? 'on' : ''}" data-tab="prepress"><span>印前</span></button>
-      <button type="button" role="tab" aria-selected="${state.tab === 'registry'}" class="${state.tab === 'registry' ? 'on' : ''}" data-tab="registry"><span>台账</span></button>
-    </div>
-    <div class="sa-search">
-      ${window.kicon('search:line', 13)}
-      <input id="globalSearchIn" value="${esc(topSearchVal)}" placeholder="检索作品、核验编号或通道…" aria-label="全局检索" />
-    </div>
-    <a class="outline-btn sm" href="/api/registry/export?format=csv" download title="导出双标版权登记台账 CSV">${window.kicon('download:line', 13)}<span>导出 CSV</span></a>
-    <button type="button" class="theme-toggle-btn" id="themeToggleBtn" data-action="toggle-theme" aria-label="${themeAria}" aria-pressed="${isDark ? 'true' : 'false'}" title="${themeAria}">${window.kicon(isDark ? 'sun:line' : 'moon:line', 15)}</button>
-  `;
+function renderTopBar(){
+  document.body.classList.add('paper-mode');document.body.dataset.view=state.tab;
+  renderSketchBar(document.getElementById('topBar'));
 }
 
 function renderZoomModal() {
@@ -906,7 +723,7 @@ function renderZoomModal() {
         <div style="display:flex;align-items:center;gap:8px;min-width:0">
           <strong style="font-size:13px;color:var(--strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(target.name)}</strong>
           <span class="sa-pill gold">${esc(target.styleTag)}</span>
-          <span class="sa-pill ok">GB 45438 双标</span>
+          <span class="sa-pill ok">AI 内容标识</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:none">
           <button type="button" class="outline-btn sm ${state.zoomMode === 'mockup' ? 'on' : ''}" data-zoom-mode="mockup">实物样机</button>
@@ -923,6 +740,141 @@ function renderZoomModal() {
   `;
 }
 
+state.inspectorOpen=false;
+let printSelection = -1;
+function printOptions(items, types){
+  return '<dialog id="printOptions" aria-labelledby="printName"><header><strong id="printName">印刷预览</strong><button id="printClose" aria-label="关闭预览">'+window.kicon('x:line',18)+'</button></header><div class="print-layout"><div class="print-preview"><img id="printImage" alt="印刷效果预览"></div><div class="print-fields"><b id="printArtwork"></b><label>产品尺寸<select id="printType">'+types.map(([key,title,mm])=>'<option value="'+key+'">'+title+' · '+mm+' mm</option>').join('')+'</select></label><label>出血<select id="printBleed">'+[3,4,5].map(mm=>'<option value="'+mm+'">'+mm+' mm</option>').join('')+'</select></label><label>材质<input id="printMaterial" maxlength="48" /></label><div class="proof-metrics" id="pressMetrics"></div><button id="printMake">'+window.kicon('printer:duotone',16)+' 制作印稿</button></div></div><footer><progress id="printProgress" max="1" value="0" aria-label="印稿制作进度"></progress><div><span id="printStatus" role="status">预览</span><a id="printGet" download hidden>下载 PDF ↓</a></div></footer></dialog>';
+}
+function bindPrint(){
+  const dialog=document.getElementById('printOptions');if(!dialog)return;
+  const byId=id=>document.getElementById(id);
+  const open=byId('printToggle'),kind=byId('printType'),bleed=byId('printBleed'),mat=byId('printMaterial');
+  const image=byId('printImage'),status=byId('printStatus'),make=byId('printMake'),get=byId('printGet'),meter=byId('printProgress');
+  const options=[...document.querySelectorAll('[data-print-select]')];
+  const select=idx=>{
+    printSelection=idx;
+    options.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.printSelect)===idx)));
+    if(!open)return;
+    open.disabled=idx<0||state.generating||state.rebuildingPdf;
+    open.title=idx<0?'先选择一套设计':'印刷设置';
+  };
+  select(printSelection);
+  options.forEach(button=>button.onclick=()=>select(Number(button.dataset.printSelect)));
+  let item;
+  const reset=()=>{
+    get.hidden=true;get.removeAttribute('href');meter.value=0;status.textContent='实物预览';
+    const spec=item.products[kind.value];
+    const metrics =byId('pressMetrics');
+    metrics.innerHTML='';
+    if(spec?.pdf_filename && Number(bleed.value)===Number(spec.bleed_mm??(kind.value==='tote_bag'?5:3))){
+      const product=kind.value,target=item,chosenBleed=bleed.value;
+      checkPdf(spec).then(m=>{if(item===target&&kind.value===product&&bleed.value===chosenBleed)metrics.innerHTML=measureLine(m)});
+    }
+    image.src=spec?.mockup_rel?'/api/thumb?p='+encodeURIComponent(spec.mockup_rel)+'&w=960':item.artworkUrl;
+    if(spec?.ok && spec.pdf_url && spec.pdf_preview_rel){
+      const target=item,key=kind.value;
+      checkPdf(spec).then(m=>{
+        if(!m.passed||item!==target||key!==kind.value||spec.material!==mat.value.trim()||Number(spec.bleed_mm)!==Number(bleed.value))return;
+        meter.value=1;status.textContent='印稿已完成';get.href=spec.pdf_url;get.download=spec.pdf_filename;get.hidden=false;
+        image.src='/api/thumb?p='+encodeURIComponent(spec.pdf_preview_rel)+'&w=960';
+      });
+    }
+    make.disabled=false;
+  };
+  kind.onchange=()=>{
+    const spec=item.products[kind.value];
+    bleed.value=String(spec?.bleed_mm||(kind.value==='tote_bag'?5:3));
+    mat.value=spec?.material||({postcard:'350g 白卡纸',tote_bag:'12 安本白帆布',fridge_magnet:'亚克力软磁贴'})[kind.value];reset();
+  };
+  mat.oninput=bleed.onchange=reset;
+  const preview=key=>{
+    if(state.rebuildingPdf)return;
+    item=getSeriesItems()[printSelection];if(!item || state.generating)return;
+    byId('printArtwork').textContent=item.name;
+    kind.value=key||state.product||'postcard';kind.onchange();dialog.showModal();
+  };
+  if(open)open.onclick=()=>preview();
+  document.querySelectorAll('[data-print-product]').forEach(b=>b.onclick=()=>{select(Number(b.dataset.idx));preview(b.dataset.printProduct)});
+  byId('printClose').onclick=()=>dialog.close();
+  dialog.onclick=e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)dialog.close()}};
+  make.onclick=async()=>{
+    if(state.rebuildingPdf)return;
+    if(!mat.value.trim()){status.textContent='请填写材质';mat.focus();return;}
+    const product=kind.value, target=item, spec=target.products[product];
+    const progress=window.startTask('制作印稿','载入预览','核验出血');state.rebuildingPdf=true;if(open)open.disabled=true;
+    for(const el of [make,kind,bleed,mat])el.disabled=true;
+    get.hidden=true;meter.removeAttribute('value');status.textContent='正在制作印稿…';
+    try{
+      const res=await fetch('/api/patterns/rebuild-pdf',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pattern_rel:product==='tote_bag'?target.toteRel:target.patternRel,series_title:target.name,product_key:product,bleed_mm:Number(bleed.value),material:mat.value.trim()})});
+      const d=await res.json();if(!res.ok||!d.ok||!d.pdf_url)throw Error();
+      progress();Object.assign(spec,d);state.product=product;
+      const card=document.querySelector('.proof-image[data-idx="'+target.idx+'"][data-print-product="'+product+'"]');
+      if(card){card.querySelector('img').src='/api/thumb?p='+encodeURIComponent(spec.pdf_preview_rel)+'&w=600';card.closest('article').querySelector('a').href=proofUrl(spec);}
+      saveStore();
+      status.textContent='正在加载印刷预览…';image.src='/api/thumb?p='+encodeURIComponent(d.pdf_preview_rel)+'&w=960';
+      const rendered=await image.decode().then(()=>true,()=>false);
+      progress();const measured=await checkPdf(spec);progress(!measured.passed);byId('pressMetrics').innerHTML=measureLine(measured);bindProofs();
+      if(!measured.passed) {meter.value=1;status.textContent='印稿待核验，请检查尺寸或出血';return;}
+      meter.value=1;status.textContent=rendered?'印稿已完成':'印稿已完成，预览暂不可用';get.href=d.pdf_url;get.download=d.pdf_filename;get.hidden=false;
+      if(!dialog.open)toast('印稿已完成，可在印刷文件中查看');
+    }catch{progress(true);meter.value=0;status.textContent='制作失败，请重试';}
+    finally{state.rebuildingPdf=false;if(open)open.disabled=false;for(const el of [make,kind,bleed,mat])el.disabled=false;}
+  };
+}
+let showArchive = false;
+let currentArt = qs.get('work') === 'current';
+let reference = -1;
+let recentTurns=[];
+function simpleStudio(pane, series) {
+  const busy = state.generating;
+  const started = currentArt || busy;
+  const refTiles = series.slice(0,3).map((it,i)=>'<button type="button" data-reference="'+i+'" aria-pressed="'+(i===reference)+'" aria-label="参考'+esc(it.name)+'"><img src="'+esc(it.artworkUrl)+'" alt="'+esc(it.name)+'"></button>').join('');
+  const entry = '<div class="paper-prompt"><textarea id="topicIn" rows="2" maxlength="80" '+(busy?'disabled':'')+' aria-label="'+(currentArt?'修改作品':'创作描述')+'" placeholder="'+(currentArt?'想怎么改？':'想画什么？试试秋日的黎黄陂路')+'">'+esc(state.customTopic)+'</textarea><button id="genTopicBtn" '+(busy?'disabled':'')+' aria-label="'+(currentArt?'修改作品':'生成作品')+'"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button></div>'+(state.promptError?'<div role="alert" class="paper-error">'+esc(state.promptError)+'</div>':'');
+  if(!started){
+    pane.innerHTML='<section class="paper-studio"><div class="paper-body"><div class="paper-refs">'+refTiles+'</div>'+entry+'</div></section>';return;
+  }
+  const choices = currentArt ? series.slice(0,3) : [];
+  const types=[['postcard','明信片','148 × 100'],['tote_bag','帆布袋','240 × 280'],['fridge_magnet','冰箱贴','70 × 50']];
+  const originals = choices.map(it=>'<figure><button class="original-image" data-print-select="'+it.idx+'"><img src="'+esc(it.artworkUrl)+'" alt="'+esc(it.name)+'"></button><figcaption><b>'+esc(it.name.split('·').at(-1))+'</b><a title="下载原图" aria-label="下载原图" download href="'+esc(it.downloadPngUrl)+'">'+window.kicon('download:line',16)+'</a></figcaption></figure>').join('');
+  const outputs=types.map(([key,title,mm])=>'<div class="size-heading"><strong>'+title+'</strong><span>'+mm+' mm</span></div><div class="series-grid">'+choices.map(it=>{
+    const spec=it.products[key];if(!spec?.mockup_rel)return '<span>暂无样机</span>';
+    return '<figure><button class="mock-image" data-print-product="'+key+'" data-idx="'+it.idx+'" title="预览'+title+'"><img alt="'+esc(it.name+title)+'" src="/api/thumb?p='+encodeURIComponent(spec.mockup_rel)+'&w=480"></button><div class="proof-metrics" data-proof="'+it.idx+'" data-product="'+key+'"></div></figure>';
+  }).join('')+'</div>').join('');
+  const turns=recentTurns.length?recentTurns:(state.activeTopic?[state.activeTopic]:[]);
+  const log=turns.map((t,i)=>'<p class="paper-mine">'+esc(t)+'</p><div class="paper-note">'+window.kicon('layers:duotone',16)+(i===turns.length-1?'已完成 '+choices.length+' 套设计':'已保存上一版')+'</div>').join('');
+  pane.innerHTML='<section class="sketch-dialog"><div class="sketch-log">'+log+(busy?'<p class="paper-mine">'+esc(state.customTopic)+'</p><div role="status" class="paper-running"><i></i>正在制作三套图案和印稿</div>':'')+'</div>'+entry+'</section><section class="sketch-results" aria-busy="'+busy+'">'+(choices.length?'<header><strong>设计方案</strong><button id="printToggle" aria-haspopup="dialog" aria-controls="printOptions" title="先选择一套设计">'+window.kicon('sliders:line',15)+' 印刷设置</button></header>'+printOptions(choices,types)+'<div class="series-grid originals">'+originals+'</div>'+outputs:'<div class="sketch-loading"><progress></progress></div>')+'</section>';
+  const logBox=pane.querySelector('.sketch-log');logBox.scrollTop=logBox.scrollHeight;
+}
+function renderSketchBar(bar) {
+  const list=state.topicHistory.slice(0,12);
+  bar.innerHTML='<button data-sketch="drawer" aria-label="切换导航">'+window.kicon('panel-left:line',18)+'</button><strong>'+(state.tab==='patterns'?(currentArt?'我的作品 · 本地打样':'图案创作 · 本地示例'):pageNames[state.tab])+'</strong><div class="paper-links">'+
+    (state.tab==='registry'||state.tab==='prepress'||(currentArt&&state.tab==='patterns')?'<button data-sources>来源表 ↓</button>':'')+
+    '<button data-sketch="history" aria-expanded="'+showArchive+'">历史</button><button data-action="toggle-theme" title="切换主题" aria-label="切换主题">'+window.kicon(getTheme()==='dark'?'sun:line':'moon:line',16)+'</button></div>'+
+    (showArchive?'<div class="paper-history">'+(list.length?list.map((it,i)=>'<button data-history-idx="'+i+'">'+(it.patterns?.[0]?.pattern_rel?'<img alt="" src="/api/thumb?p='+encodeURIComponent(it.patterns[0].pattern_rel)+'&w=160">':'')+'<span>'+esc(it.topic)+'</span></button>').join(''):'暂无作品')+'</div>':'');
+}
+function sketchSidebar(sb) {
+  const nav = (title,icon,attrs,active=false)=>'<button type="button" class="sa-nav '+(active?'on':'')+'" title="'+title+'" aria-label="'+title+'" '+attrs+'><span class="sb-ic">'+window.kicon(icon,17)+'</span><span class="sa-nav-lbl">'+title+'</span></button>';
+  sb.innerHTML='<div class="sa-sb-head"><div class="sa-brand"><span class="sb-ic">'+window.kicon('landmark:duotone',18)+'</span><strong class="sa-brand-txt">墨以文创</strong></div></div>'+
+    nav('新建作品','plus:line','data-sketch="new"')+nav('图案创作','grid:duotone','data-tab="patterns"',state.tab==='patterns')+nav('标识自查','shield:duotone','data-tab="audit"',state.tab==='audit')+nav('印刷文件','printer:duotone','data-tab="prepress"',state.tab==='prepress')+nav('素材来源','book-open:duotone','data-tab="registry"',state.tab==='registry')+
+    '<div class="sa-grp">最近作品</div>'+state.topicHistory.slice(0,8).map((it,i)=>'<button class="sa-nav paper-recent" data-history-idx="'+i+'" title="'+esc(it.topic)+'"><span class="sb-ic">'+(it.patterns?.[0]?.pattern_rel?'<img alt="" src="/api/thumb?p='+encodeURIComponent(it.patterns[0].pattern_rel)+'&w=160">':window.kicon('history:duotone',16))+'</span><span class="sa-nav-lbl">'+esc(it.topic)+'</span></button>').join('')+
+    '<div class="sa-sb-bottom">'+nav(state.sbCollapsed?'展开侧栏':'收起侧栏','panel-left:line','data-action="toggle-sb"')+'</div>';
+}
+function sketchAction(action) {
+  if(state.rebuildingPdf)return;
+  if(action==='drawer'){document.body.classList.toggle('sketch-drawer');return;}
+
+  if(state.generating) return;
+  if(action==='history'){showArchive=!showArchive;renderTopBar();return;}
+  showArchive=false;
+
+  if(action==='new') {
+    state.tab='patterns';printSelection=-1;recentTurns=[];currentArt=false;reference=-1;state.activeTopic=null;state.seriesIdx=0;
+    state.presets=state.defaultPresets||FALLBACK_PRESETS; state.promptError='';state.customTopic='';state.genStyle='auto';
+  }
+  state.inspectorOpen=false;state.onlyFavorites=false;
+  render();
+}
+
 function renderMain() {
   const pane = document.getElementById('mainPane');
   const activeEl = document.activeElement;
@@ -933,368 +885,19 @@ function renderMain() {
   const series = getSeriesItems();
   if (state.seriesIdx >= series.length) state.seriesIdx = 0;
   const curSer = series[state.seriesIdx] || series[0];
-  const allPdfs = getAllPdfRows();
+
 
   pane.classList.toggle('is-flow-mode', state.tab === 'patterns');
 
   if (state.tab === 'patterns') {
-    const prodKey = state.product;
-    const curProd = (curSer.products && curSer.products[prodKey]) || {};
-    const bleedVal = resolveBleedMm(curProd);
-    const prodSpec = prodKey === 'tote_bag'
-      ? { name: '帆布袋', size: '240×280mm', bleed: bleedVal + 'mm', material: curProd.material || '12安本白纯棉帆布' }
-      : prodKey === 'fridge_magnet'
-        ? { name: '冰箱贴', size: '70×50mm', bleed: bleedVal + 'mm', material: curProd.material || '亚克力滴胶+软磁贴' }
-        : { name: '明信片', size: '148×100mm', bleed: bleedVal + 'mm', material: curProd.material || '350g特种哑粉白卡' };
-
-    const stageImgUrl = state.stageMode === 'artwork'
-      ? curSer.artworkUrl
-      : state.stageMode === 'pdf' && curProd.pdf_preview_rel
-        ? `/api/thumb?p=${encodeURIComponent(curProd.pdf_preview_rel)}&w=960`
-        : curProd.mockup_rel
-          ? `/api/thumb?p=${encodeURIComponent(curProd.mockup_rel)}&w=1080`
-          : curSer.artworkUrl;
-
-    const pdfUrl = curProd.pdf_url || (curProd.pdf_filename ? `/outputs/print_pdfs/${encodeURIComponent(curProd.pdf_filename)}` : '/api/registry/export?format=md');
-    const effDpi = resolveDpi(curProd);
-    const displayTopic = sanitizeUiText(state.presets?.topic || '江岸巴公房子 · 石青金箔文创样机');
-    const visibleCards = state.onlyFavorites ? series.filter((s) => s.isFav) : series;
-    const gridCols = Math.min(4, Math.max(1, visibleCards.length || 3));
-    const curStyleMeta = STYLE_OPTIONS.find((x) => x.value === state.genStyle) || STYLE_OPTIONS[0];
-    const curAspectMeta = ASPECT_OPTIONS.find((x) => x.value === state.genAspect) || ASPECT_OPTIONS[0];
-    const curCountMeta = COUNT_OPTIONS.find((x) => x.value === String(state.genCount)) || COUNT_OPTIONS[2];
-    const charLen = (state.customTopic || '').length;
-    const favCount = series.filter((s) => s.isFav).length;
-
-    pane.innerHTML = `
-      <div class="flow-shell">
-        <div class="flow-center">
-          <div class="flow-canvas-bar">
-            <div class="flow-bar-left">
-              <h1 class="flow-topic-heading" title="${esc(displayTopic)}">${esc(displayTopic)}</h1>
-              <span class="sa-pill ok">GB 45438 双标</span>
-              <div class="sa-tabs" role="tablist" aria-label="载体样机切换">
-                <button type="button" role="tab" aria-selected="${prodKey === 'postcard'}" class="sa-tab ${prodKey === 'postcard' ? 'on' : ''}" data-prod="postcard"><span>明信片</span></button>
-                <button type="button" role="tab" aria-selected="${prodKey === 'tote_bag'}" class="sa-tab ${prodKey === 'tote_bag' ? 'on' : ''}" data-prod="tote_bag"><span>帆布袋</span></button>
-                <button type="button" role="tab" aria-selected="${prodKey === 'fridge_magnet'}" class="sa-tab ${prodKey === 'fridge_magnet' ? 'on' : ''}" data-prod="fridge_magnet"><span>冰箱贴</span></button>
-              </div>
-            </div>
-            <div class="flow-bar-right">
-              <button type="button" class="outline-btn sm ${state.onlyFavorites ? 'on' : ''}" data-action="toggle-fav-filter" title="仅显示已收藏作品">
-                ${window.kicon(state.onlyFavorites ? 'heart:duotone' : 'heart:line', 12)}
-                <span>收藏 <span class="num">${favCount}</span></span>
-              </button>
-              <button type="button" class="outline-btn sm ${state.showStage3d ? 'on' : ''}" data-action="toggle-stage3d" title="显示或收起 3D 倾角翻转样机舞台">
-                ${window.kicon('layers:duotone', 12)}
-                <span>3D 舞台</span>
-              </button>
-              <a class="outline-btn sm" href="${esc(pdfUrl)}" download title="下载当前选中作品 CMYK 出血印稿 PDF">
-                ${window.kicon('download:line', 12)}
-                <span>印稿 PDF</span>
-              </a>
-              <button type="button" class="outline-btn sm ${state.inspectorOpen ? 'on' : ''}" id="toggleInspectorBtn" data-action="toggle-inspector" aria-expanded="${state.inspectorOpen ? 'true' : 'false'}" title="展开或收起右侧印前属性面板 (⌘I)">
-                ${window.kicon('sliders:line', 12)}
-                <span>属性面板</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flow-viewport">
-            ${visibleCards.length ? `
-              <div class="flow-grid" data-cols="${gridCols}" role="list" aria-label="文创作品网格">
-                ${visibleCards.map((s) => {
-                  const cardProd = (s.products && s.products[prodKey]) || {};
-                  const cardPdf = cardProd.pdf_url || (cardProd.pdf_filename ? `/outputs/print_pdfs/${encodeURIComponent(cardProd.pdf_filename)}` : pdfUrl);
-                  const isVarBusy = state.variantLoadingIdx === s.idx;
-                  return `
-                    <article class="flow-card ${state.seriesIdx === s.idx ? 'is-active' : ''}" role="listitem" tabindex="0" data-series="${s.idx}" data-aspect="${esc(s.aspect)}">
-                      <div class="flow-card-media">
-                        <div class="flow-card-badges">
-                          <span class="flow-glass-tag">${esc(s.styleTag)}</span>
-                          <span class="sa-pill ok" style="backdrop-filter:blur(4px)">双标 · ${esc(s.aspect)}</span>
-                        </div>
-                        <img class="flow-card-img" src="${esc(s.mockupUrl)}" alt="${esc(s.name)}" loading="lazy" />
-                        <div class="flow-card-actions">
-                          <button type="button" class="flow-act-btn" data-zoom-idx="${s.idx}" title="高清放大检视">
-                            ${window.kicon('zoom-in:line', 12)}<span>放大</span>
-                          </button>
-                          <button type="button" class="flow-act-btn ${s.isFav ? 'is-fav' : ''}" data-fav-id="${esc(s.favKey)}" aria-pressed="${s.isFav ? 'true' : 'false'}" title="${s.isFav ? '取消收藏' : '加入收藏'}">
-                            ${window.kicon(s.isFav ? 'heart:duotone' : 'heart:line', 12)}<span>${s.isFav ? '已藏' : '收藏'}</span>
-                          </button>
-                          <a class="flow-act-btn" href="${esc(s.downloadPngUrl)}" download title="下载双标高清原图 PNG">
-                            ${window.kicon('download:line', 12)}<span>下载</span>
-                          </a>
-                          <button type="button" class="flow-act-btn" data-variant-idx="${s.idx}" ${state.generating ? 'disabled' : ''} title="基于此方案再生成 AI 变体">
-                            ${window.kicon('refresh:line', 12)}<span>${isVarBusy ? '生成中…' : '变体'}</span>
-                          </button>
-                          <button type="button" class="flow-act-btn" data-send-audit="${s.idx}" title="送往 AIGC 双标自查台实测字节读回">
-                            ${window.kicon('shield:duotone', 12)}<span>自查</span>
-                          </button>
-                        </div>
-                      </div>
-                      <div class="flow-card-foot">
-                        <div style="min-width:0;flex:1">
-                          <div class="flow-card-title">${esc(s.name)}</div>
-                          <div class="flow-card-sub num"><span>${esc(s.sku)}</span><span>·</span><span>${resolveDpi(cardProd)} DPI</span><span>·</span><span>+${resolveBleedMm(cardProd)}mm出血</span></div>
-                        </div>
-                        <div style="display:flex;align-items:center;gap:4px;flex:none">
-                          <a class="outline-btn sm" href="${esc(cardPdf)}" download title="下载该作品印刷级出血 PDF">PDF</a>
-                          <button type="button" class="outline-btn sm icon-only" data-open-insp="${s.idx}" title="打开右侧印前属性面板">${window.kicon('sliders:line', 12)}</button>
-                        </div>
-                      </div>
-                    </article>
-                  `;
-                }).join('')}
-              </div>
-            ` : `
-              <div class="sa-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-                <span class="muted">当前套系暂无已收藏作品，可在卡片悬停栏点击「收藏」标记心仪方案。</span>
-                <button type="button" class="outline-btn sm" data-action="toggle-fav-filter">显示全部作品</button>
-              </div>
-            `}
-
-            ${state.showStage3d ? `
-              <div class="flow-stage-panel">
-                <div class="stage-head-row">
-                  <div style="display:flex;align-items:center;gap:7px;min-width:0">
-                    <span class="ic-badge teal" style="width:24px;height:24px;border-radius:6px">${window.kicon('layers:duotone', 13)}</span>
-                    <strong style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis">${esc(curSer.name)} · ${esc(prodSpec.name)} 3D 翻转舞台</strong>
-                    <span class="sa-pill num">${effDpi} DPI</span>
-                  </div>
-                  <div class="stage-bar">
-                    <button type="button" class="outline-btn sm ${state.stageMode === 'mockup' && !state.flipped ? 'on' : ''}" data-stage="mockup">实物样机</button>
-                    <button type="button" class="outline-btn sm ${state.stageMode === 'artwork' && !state.flipped ? 'on' : ''}" data-stage="artwork">版画原图</button>
-                    <button type="button" class="outline-btn sm ${state.stageMode === 'pdf' && !state.flipped ? 'on' : ''}" data-stage="pdf">裁切印稿</button>
-                    <button type="button" class="outline-btn sm ${state.flipped ? 'on' : ''}" data-action="flip" title="180° 翻转查看背面邮戳与版权溯源">${window.kicon('flip:line', 12)}<span>${state.flipped ? '翻回正面' : '180°翻面'}</span></button>
-                    <button type="button" class="seal sm" data-action="bleed" title="切换印前出血裁切辅助线">${state.showBleed ? '出血线✓' : '出血线'}</button>
-                  </div>
-                </div>
-
-                <div class="stage-wrap" id="stage3dViewport" title="拖动体验 3D 倾角反光 · 双击 180° 翻转">
-                  <div class="stage-3d-card ${state.flipped ? 'is-flipped' : ''}" id="stage3dCard">
-                    <div class="stage-3d-face stage-3d-front">
-                      <span class="stage-gold-seal">${esc(curSer.styleTag)} · GB 45438 双标</span>
-                      <img class="stage-photo" src="${esc(stageImgUrl)}" alt="${esc(curSer.name)}" draggable="false" />
-                      <div class="stage-3d-glare"></div>
-                      ${state.showBleed ? `<div class="bleed-overlay"><span class="bleed-tag">${prodSpec.size} · +${prodSpec.bleed}</span></div>` : ''}
-                    </div>
-                    <div class="stage-3d-face stage-3d-back">
-                      ${renderBackFaceHtml(curSer, prodKey, prodSpec)}
-                      <div class="stage-3d-glare"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ` : ''}
-          </div>
-
-          <div class="flow-dock-wrap">
-            <div class="flow-dock" aria-label="底部提示词创作条">
-              <div class="flow-quick-row" role="group" aria-label="快捷示例即点即跑">
-                <span class="muted" style="font-size:11px;font-weight:600;flex:none">即点即生成：</span>
-                ${QUICK_EXAMPLES.map((ex) => `
-                  <button type="button" class="flow-quick-chip" data-exec-topic="${esc(ex.topic)}" data-exec-style="${esc(ex.style)}" ${state.generating ? 'disabled' : ''} title="点击立即直接执行生成：${esc(ex.topic)}">
-                    ${window.kicon('sparkles:line', 11)}
-                    <span>${esc(ex.label)}</span>
-                  </button>
-                `).join('')}
-              </div>
-
-              ${state.promptError ? `
-                <div class="flow-guard-alert" id="promptGuardBar" role="alert">
-                  <span style="display:inline-flex;align-items:center;gap:6px">${window.kicon('alert:line', 13)}<span>${esc(state.promptError)}</span></span>
-                  <button type="button" class="outline-btn sm" data-action="clear-prompt-err">知道了</button>
-                </div>
-              ` : ''}
-
-              <div class="flow-prompt-row">
-                <div class="flow-prompt-field">
-                  <span style="color:var(--brand);display:inline-grid;place-items:center">${window.kicon('sparkles:duotone', 15)}</span>
-                  <input id="topicIn" value="${esc(state.customTopic)}" placeholder="输入老街文创提示词（如：巴公房子雪后夜景套色版画，支持连续多轮改需求）…" aria-label="文创提示词输入" />
-                  <span class="flow-char-cnt num ${charLen > TOPIC_MAX_LEN ? 'is-over' : ''}" id="topicCharCnt">${charLen}/${TOPIC_MAX_LEN}</span>
-                </div>
-                <button type="button" class="seal" id="genTopicBtn" ${state.generating ? 'disabled' : ''} style="height:34px;padding:0 13px">
-                  ${window.kicon('send:line', 13)}
-                  <span>${state.generating ? 'DeepSeek 构思打样中…' : '立即生成'}</span>
-                </button>
-              </div>
-
-              <div class="flow-capsules-row">
-                <div class="flow-capsules-left">
-                  ${cselHtml('genStyle', '风格 · ' + curStyleMeta.short, STYLE_OPTIONS, state.genStyle, 'up', 'sparkles:line')}
-                  ${cselHtml('genAspect', '尺寸 · ' + curAspectMeta.short, ASPECT_OPTIONS, state.genAspect, 'up', 'image:duotone')}
-                  ${cselHtml('genCount', '数量 · ' + curCountMeta.short, COUNT_OPTIONS, String(state.genCount), 'up', 'grid:duotone')}
-                </div>
-                <div style="display:flex;align-items:center;gap:6px">
-                  ${renderProviderCapsule()}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        ${state.inspectorOpen ? `
-          <aside class="flow-inspector" aria-label="右侧作品属性与印前控制面板">
-            <div class="flow-insp-head">
-              <div style="display:flex;align-items:center;gap:6px">
-                ${window.kicon('sliders:duotone', 14)}
-                <strong style="font-size:12.5px">作品属性与印前参数</strong>
-              </div>
-              <button type="button" class="outline-btn sm icon-only" data-action="toggle-inspector" aria-label="收起属性面板">${window.kicon('x:line', 12)}</button>
-            </div>
-
-            <div class="flow-insp-sec">
-              <div class="flow-insp-lbl"><span>当前选中方案</span><span class="num">${esc(curSer.sku)}</span></div>
-              <div style="font-weight:700;font-size:12.5px;color:var(--strong)">${esc(curSer.name)}</div>
-              <div style="font-size:11.5px;color:var(--text)">${esc(curSer.heritageNote)}</div>
-              <div class="meta-kv-grid" style="margin-top:2px">
-                <div class="meta-kv-cell"><span>风格</span><span class="sa-pill gold">${esc(curSer.styleTag)}</span></div>
-                <div class="meta-kv-cell"><span>画幅</span><span class="sa-pill num">${esc(curSer.aspect)}</span></div>
-              </div>
-              <div style="display:flex;gap:6px;margin-top:4px">
-                <button type="button" class="outline-btn sm" style="flex:1" data-variant-idx="${curSer.idx}" ${state.generating ? 'disabled' : ''}>${window.kicon('refresh:line', 12)}<span>生成变体</span></button>
-                <button type="button" class="outline-btn sm" style="flex:1" data-send-audit="${curSer.idx}">${window.kicon('shield:duotone', 12)}<span>双标自查</span></button>
-              </div>
-            </div>
-
-            <div class="flow-insp-sec">
-              <div class="flow-insp-lbl"><span>印前出血与材质重算</span><span class="sa-pill ok num">${effDpi} DPI</span></div>
-              <input id="editMatIn" class="sa-filter-in" style="width:100%" value="${esc(state.editMaterial)}" placeholder="承印纸张/织物材质…" aria-label="承印材质" />
-              <div style="display:flex;gap:6px;align-items:center">
-                ${cselHtml('editBleed', state.editBleed + 'mm 出血', [
-                  { value: '3', label: '3mm 标准出血' },
-                  { value: '4', label: '4mm 模切出血' },
-                  { value: '5', label: '5mm 织物出血' },
-                ], state.editBleed)}
-                <button type="button" class="seal sm" style="flex:1" id="rebuildPdfBtn" ${state.rebuildingPdf ? 'disabled' : ''}>
-                  ${window.kicon('printer:duotone', 12)}
-                  <span>${state.rebuildingPdf ? '重算中…' : '重出印稿 PDF'}</span>
-                </button>
-              </div>
-            </div>
-
-            <div class="flow-insp-sec">
-              <div class="flow-insp-lbl"><span>分品印刷级 PDF 直出</span><span>CMYK</span></div>
-              ${['postcard', 'tote_bag', 'fridge_magnet'].map((pk) => {
-                const pr = (curSer.products && curSer.products[pk]) || {};
-                const pName = pk === 'tote_bag' ? '帆布袋 240×280' : pk === 'fridge_magnet' ? '冰箱贴 70×50' : '明信片 148×100';
-                const pHref = pr.pdf_url || (pr.pdf_filename ? `/outputs/print_pdfs/${encodeURIComponent(pr.pdf_filename)}` : pdfUrl);
-                return `
-                  <div class="sa-list-row">
-                    <img class="sa-list-thumb" src="${esc(pr.mockup_rel ? `/api/thumb?p=${encodeURIComponent(pr.mockup_rel)}&w=320` : curSer.artworkUrl)}" alt="${esc(pName)}" />
-                    <div style="flex:1;min-width:0">
-                      <div style="font-weight:600;font-size:11.5px;color:var(--strong)">${esc(pName)}</div>
-                      <div class="muted num" style="font-size:10.5px">+${resolveBleedMm(pr)}mm · ${resolveDpi(pr)} DPI</div>
-                    </div>
-                    <a class="seal sm" href="${esc(pHref)}" download>PDF</a>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-
-            <div class="meta-fold-card ${state.patternMetaOpen ? 'is-open' : ''}" data-fold-card="patternMeta">
-              <button type="button" class="meta-fold-trig" data-toggle-fold="patternMeta" aria-expanded="${state.patternMetaOpen ? 'true' : 'false'}">
-                <span class="meta-fold-trig-l">
-                  ${window.kicon('shield:duotone', 13)}
-                  <span>GB 45438 JSON-LD 元数据</span>
-                </span>
-                <span class="meta-fold-trig-r">
-                  <span class="sa-pill ok">双标</span>
-                  <span class="meta-fold-chev">${window.kicon('chevron-down:line', 12)}</span>
-                </span>
-              </button>
-              <div class="meta-fold-grid">
-                <div class="meta-fold-inner">
-                  <div class="meta-fold-body">
-                    <pre class="meta-json-pre" id="patternJsonLdPre">${esc(JSON.stringify({
-                      '@context': 'https://schema.org',
-                      '@type': 'VisualArtwork',
-                      standard: 'GB 45438-2025',
-                      aigc: {
-                        Label: '1',
-                        ContentProducer: 'MoYi-Cultural-Studio',
-                        ProduceID: curSer.id + '-' + prodKey.toUpperCase(),
-                        ReservedCode1: 'GB45438-2025-VERIFIED',
-                      },
-                    }, null, 2))}</pre>
-                    <button type="button" class="outline-btn sm" data-copy-target="patternJsonLdPre">${window.kicon('copy:line', 12)}<span>复制 JSON-LD</span></button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </aside>
-        ` : ''}
-      </div>
-    `;
+    simpleStudio(pane,series,curSer);
   } else if (state.tab === 'prepress') {
-    const skus = stableSortRows(allPdfs, state.prepressSort, PREPRESS_COMPARATORS);
-    pane.innerHTML = `
-      <div class="sa-head">
-        <div class="sa-head-title">
-          <h1>印前裁切规格与素材授权总表</h1>
-          <span class="sa-pill ok num">${skus.length} / ${skus.length} 达标 ≥300 DPI</span>
-        </div>
-        <div class="sa-head-actions">
-          <a class="outline-btn sm" href="/api/registry/export?format=md" download>${window.kicon('download:line', 13)}<span>来源表 MD</span></a>
-          <a class="outline-btn sm" href="/api/registry/export?format=csv" download>${window.kicon('download:line', 13)}<span>来源表 CSV</span></a>
-          <button type="button" class="seal sm" data-tab="patterns">${window.kicon('grid:duotone', 13)}<span>返回创作台</span></button>
-        </div>
-      </div>
-      <div class="sa-card">
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <strong style="font-size:13px">单品实测分辨率（≥300 DPI）</strong>
-          <span class="sa-pill ok">TrimBox / BleedBox 校验通过</span>
-        </div>
-        <div class="bar-chart">
-          ${allPdfs.slice(0, 12).map((p, idx) => {
-            const dpi = Math.round(p.effective_dpi || 360);
-            const pct = Math.min(100, Math.max(28, Math.round((dpi / 700) * 100)));
-            const c = ['var(--brand)', 'var(--gold)', 'var(--brand-ink)'][idx % 3];
-            return `<div class="bar-col"><span class="num" style="font-size:11px;font-weight:600;color:${c}">${dpi}</span><div class="bar-fill" style="height:${pct}%;--bar-c:${c}"></div><span class="bar-lbl num">${esc((p.sku || '').slice(0, 7))}</span></div>`;
-          }).join('')}
-        </div>
-      </div>
-      <div class="sa-table-wrap">
-        <table>
-          <thead>
-            <tr>
-              ${renderSortTh('prepress', 'sku', '物料编码', state.prepressSort)}
-              ${renderSortTh('prepress', 'series', '套系与载体', state.prepressSort)}
-              ${renderSortTh('prepress', 'trim', '成品净尺寸', state.prepressSort)}
-              ${renderSortTh('prepress', 'bleed', '出血位', state.prepressSort)}
-              ${renderSortTh('prepress', 'dpi', '实测分辨率', state.prepressSort)}
-              ${renderSortTh('prepress', 'license', '版权与标识', state.prepressSort)}
-              ${renderSortTh('prepress', 'qc', '质检', state.prepressSort)}
-              ${renderSortTh('prepress', 'download', '印稿下载', state.prepressSort)}
-            </tr>
-          </thead>
-          <tbody>
-            ${skus.map((p) => `
-              <tr>
-                <td class="num" style="font-weight:600;color:var(--strong)">${esc(p.sku)}</td>
-                <td>
-                  <div class="audit-file-cell">
-                    <img class="audit-row-thumb" src="${esc(p.mockup_url)}" alt="${esc(p.product_label)}" />
-                    <span style="font-weight:600;color:var(--strong)">${esc(p.series_title)} · ${esc(p.product_label)}</span>
-                  </div>
-                </td>
-                <td class="num">${p.trim_mm.join('×')}mm</td>
-                <td class="num">${p.bleed_mm}mm</td>
-                <td class="num" style="font-weight:600">${p.effective_dpi} DPI</td>
-                <td><span class="sa-pill">${esc(p.source_license)}</span></td>
-                <td><span class="sa-pill ok">通过</span></td>
-                <td><a class="seal sm" href="${esc(p.pdf_url)}" download>${window.kicon('download:line', 12)}<span>PDF</span></a></td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    `;
+    pane.innerHTML=proofCards(series);
   } else if (state.tab === 'audit') {
     const allRows = state.inspectHistory;
     const passAllCnt = allRows.filter((x) => x.status === 'pass').length;
     const pendAllCnt = allRows.length - passAllCnt;
-    const passPct = allRows.length ? Math.round((passAllCnt / allRows.length) * 100) : 100;
+    const passPct = allRows.length ? Math.round((passAllCnt / allRows.length) * 100) : 0;
 
     const filtered = getFilteredAuditRows();
     const totalPages = Math.max(1, Math.ceil(filtered.length / AUDIT_PAGE_SIZE));
@@ -1314,231 +917,16 @@ function renderMain() {
     const unmCnt = bp ? bp.unmarked : allRows.filter((x) => !x.explicit && !x.implicit).length;
     const pct = totalCnt > 0 ? Math.round((doneCnt / totalCnt) * 100) : 100;
 
-    const selConf = sel ? (typeof sel.confidence === 'number' ? sel.confidence : (sel.explicit ? 95 : 0)) : 0;
-    const selProducer = sel?.rawAigc?.ContentProducer || (sel?.implicit ? 'MoYi-Cultural-Studio' : '未写入');
-
-    pane.innerHTML = `
-      <div class="sa-head">
-        <div class="sa-head-title">
-          <h1>AIGC 显隐式双标与版权溯源自查台</h1>
-          <span class="sa-pill ok">GB 45438-2025 双通道</span>
-        </div>
-        <div class="sa-head-actions">
-          <button type="button" class="outline-btn sm" id="quickSampleAuditBtn" ${state.auditing ? 'disabled' : ''}>
-            ${window.kicon('sparkles:line', 13)}
-            <span>${state.auditing ? '核验中…' : '4 图对比自查'}</span>
-          </button>
-          <button type="button" class="outline-btn sm" id="quick20AuditBtn" ${state.auditing ? 'disabled' : ''}>
-            ${window.kicon('layers:duotone', 13)}
-            <span>20 图并发实测</span>
-          </button>
-          <button type="button" class="outline-btn sm" id="uploadInspectBtn" ${state.auditing ? 'disabled' : ''}>
-            ${window.kicon('upload:line', 13)}
-            <span>上传作品自查</span>
-          </button>
-          <button type="button" class="seal sm" id="uploadMarkBtn" ${state.auditing ? 'disabled' : ''}>
-            ${window.kicon('shield:duotone', 13)}
-            <span>上传写入双标</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="audit-work-strip" role="group" aria-label="选择文创作品一键实测显隐双标">
-        <span class="muted" style="font-size:11.5px;font-weight:600;flex:none">选择作品即刻检测：</span>
-        ${series.map((s) => `
-          <button type="button" class="audit-pick-chip" data-inspect-work="${s.idx}" ${state.auditing ? 'disabled' : ''} title="拉取《${esc(s.name)}》原图执行显隐双标 + DeepSeek 实时合规诊断">
-            <img src="${esc(s.artworkUrl)}" alt="${esc(s.name)}" />
-            <span>${esc(s.name)}</span>
-          </button>
-        `).join('')}
-        <button type="button" class="audit-pick-chip" data-inspect-unmarked="1" ${state.auditing ? 'disabled' : ''} title="选择无标 CC0 原始素材测试缺失告警">
-          <img src="static/assets/cc0/water_wave.jpg" alt="无标对照原片" />
-          <span>无标原片对照</span>
-        </button>
-      </div>
-
-      <div class="sa-kpis" aria-label="显式与隐式标识检测大数字概览">
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge green">${window.kicon('shield:duotone', 18)}</span>
-          <div style="min-width:0;flex:1">
-            <div class="sa-kpi-top"><span>双标合规通过</span><span class="sa-pill ok num">${passPct}%</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${passAllCnt}</span><span class="sa-kpi-unit">/ ${totalCnt} 件</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge teal">${window.kicon('eye:duotone', 18)}</span>
-          <div style="min-width:0;flex:1">
-            <div class="sa-kpi-top"><span>显式角标检出</span><span class="muted" style="font-size:11px">四角 OCR</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${expCnt}</span><span class="sa-kpi-unit">张命中</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge indigo">${window.kicon('layers:duotone', 18)}</span>
-          <div style="min-width:0;flex:1">
-            <div class="sa-kpi-top"><span>隐式元数据检出</span><span class="muted" style="font-size:11px">iTXt / XMP</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${impCnt}</span><span class="sa-kpi-unit">张合规</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge cinnabar">${window.kicon('lock:duotone', 18)}</span>
-          <div style="min-width:0;flex:1">
-            <div class="sa-kpi-top"><span>去标指令拦截</span><span class="sa-pill warn num">--strip</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">EXIT 42</span><span class="sa-kpi-unit">硬拒绝</span></div>
-          </div>
-        </div>
-      </div>
-
-      ${sel ? `
-        <div class="sa-inspect" data-inspect-code="${esc(sel.code)}">
-          <div class="sa-inspect-media">
-            ${sel.thumb ? `<img src="${esc(sel.thumb)}" alt="${esc(sel.title)}" />` : window.kicon('shield:duotone', 24)}
-            ${sel.status === 'pass' ? `<div class="cinnabar-seal-stamp ${state.freshStampCode === sel.code ? 'is-fresh' : ''}">GB 45438<br/>双标合规</div>` : ''}
-            <span class="sa-pill ${sel.explicit ? 'ok' : 'warn'}" style="position:absolute;right:6px;bottom:6px;background:var(--glass-bg);font-size:11px">${sel.explicit ? '显式已标' : '待补显式'}</span>
-          </div>
-          <div style="display:grid;gap:8px;font-size:12px;align-content:start;min-width:0">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                <span class="sa-pill num">${esc(sel.code)}</span>
-                <strong style="color:var(--strong);font-size:13px">${esc(sel.title)}</strong>
-                <span class="sa-pill ${sel.status === 'pass' ? 'ok' : 'warn'}">${sel.status === 'pass' ? '双标通过' : (!sel.explicit && !sel.implicit) ? '待补双标' : '单标待补'}</span>
-              </div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap">
-                <button type="button" class="outline-btn sm" id="liveDiagnoseBtn" ${state.liveDiagnosing || state.auditing ? 'disabled' : ''} title="调用 DeepSeek 模型出具实时 GB 45438 合规诊断">${window.kicon('sparkles:line', 12)}<span>${state.liveDiagnosing ? '诊断中…' : 'AI 实时诊断'}</span></button>
-                <button type="button" class="seal sm" id="reMarkBtn" ${state.auditing ? 'disabled' : ''}>${window.kicon('shield:duotone', 12)}<span>一键补写双标</span></button>
-                ${sel.downloadUrl ? `<a class="outline-btn sm" href="${esc(sel.downloadUrl)}" download>${window.kicon('download:line', 12)}<span>下载双标图</span></a>` : ''}
-                <button type="button" class="outline-btn sm" id="copyJsonBtn">${window.kicon('copy:line', 12)}<span>复制 JSON-LD</span></button>
-              </div>
-            </div>
-
-            <div class="dual-detect-grid">
-              <div class="detect-channel-card ${sel.explicit ? 'is-hit' : 'is-miss'}">
-                <span class="ic-badge ${sel.explicit ? 'teal' : 'cinnabar'}">${window.kicon('eye:duotone', 16)}</span>
-                <div style="min-width:0;flex:1">
-                  <div class="muted" style="font-size:11px;font-weight:600">显式标识检测（画面四角 OCR）</div>
-                  <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
-                    <span class="detect-big-num num">${sel.explicit ? selConf + '%' : '0%'}</span>
-                    <span class="sa-pill ${sel.explicit ? 'ok' : 'warn'}">${sel.explicit ? '已检出' : '未检出'}</span>
-                  </div>
-                  <div class="muted" style="font-size:11px;margin-top:3px">命中词：<strong style="color:var(--strong)">${esc(sel.ocr)}</strong></div>
-                </div>
-              </div>
-
-              <div class="detect-channel-card ${sel.implicit ? 'is-hit' : 'is-miss'}">
-                <span class="ic-badge ${sel.implicit ? 'indigo' : 'cinnabar'}">${window.kicon('file-check:duotone', 16)}</span>
-                <div style="min-width:0;flex:1">
-                  <div class="muted" style="font-size:11px;font-weight:600">隐式标识与原始生成者锁定</div>
-                  <div style="display:flex;align-items:baseline;gap:6px;margin-top:2px">
-                    <span class="detect-big-num num">${sel.implicit ? 'GB 45438' : '缺失'}</span>
-                    <span class="sa-pill ${sel.implicit ? 'ok' : 'warn'}">${esc(sel.channel)}</span>
-                  </div>
-                  <div class="muted" style="font-size:11px;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">生成主体：<strong style="color:var(--strong)">${esc(selProducer)}</strong></div>
-                </div>
-              </div>
-            </div>
-
-            ${sel.diagnosis ? `<div class="diag-box">${esc(sel.diagnosis)}</div>` : ''}
-
-            <div class="meta-fold-card ${state.auditJsonOpen ? 'is-open' : ''}" data-fold-card="auditJson">
-              <button type="button" class="meta-fold-trig" data-toggle-fold="auditJson" aria-expanded="${state.auditJsonOpen ? 'true' : 'false'}">
-                <span class="meta-fold-trig-l">
-                  ${window.kicon('layers:duotone', 13)}
-                  <span>JSON-LD / iTXt 隐式元数据原文</span>
-                </span>
-                <span class="meta-fold-trig-r">
-                  <span class="muted num" style="font-size:11px">${esc(sel.code)}</span>
-                  <span class="meta-fold-chev">${window.kicon('chevron-down:line', 12)}</span>
-                </span>
-              </button>
-              <div class="meta-fold-grid">
-                <div class="meta-fold-inner">
-                  <div class="meta-fold-body">
-                    <pre id="metaJsonPre" class="meta-json-pre">${esc(JSON.stringify({
-                      '@context': 'https://schema.org',
-                      standard: 'GB 45438-2025',
-                      aigc: sel.rawAigc || {},
-                    }, null, 2))}</pre>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      ` : ''}
-
-      <div class="batch-dropzone" id="batchDropzone">
-        <div style="display:flex;align-items:center;gap:8px;min-width:0">
-          <span class="ic-badge teal" style="width:26px;height:26px;border-radius:6px">${window.kicon('upload:line', 13)}</span>
-          <strong style="font-size:12px;color:var(--strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">拖拽 1–20 张 PNG / JPG / WebP 至此并发核验</strong>
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex:none">
-          <span class="num muted" style="font-size:11.5px">进度 ${doneCnt}/${totalCnt} · 待补 ${unmCnt}</span>
-          <div class="batch-progress-track"><div class="batch-progress-fill" style="width:${pct}%"></div></div>
-          ${!state.auditing ? `<button type="button" class="outline-btn sm" id="resetAuditDemoBtn">${window.kicon('refresh:line', 12)}<span>重置样本</span></button>` : ''}
-        </div>
-      </div>
-
-      <div class="sa-toolbar">
-        <input id="auditFilterIn" class="sa-filter-in" value="${esc(state.filterText)}" placeholder="搜索核验编号、文件名或通道…" aria-label="筛选核验列表" />
-        <div class="sa-seg-group" role="group" aria-label="核验状态筛选">
-          <button type="button" class="sa-seg-pill ${state.filterStatus === 'all' ? 'on' : ''}" data-audit-status="all"><span>全部</span><span class="sa-seg-cnt">${allRows.length}</span></button>
-          <button type="button" class="sa-seg-pill ${state.filterStatus === 'pass' ? 'on' : ''}" data-audit-status="pass"><span>通过</span><span class="sa-seg-cnt">${passAllCnt}</span></button>
-          <button type="button" class="sa-seg-pill ${state.filterStatus === 'pending' ? 'on' : ''}" data-audit-status="pending"><span>待补标</span><span class="sa-seg-cnt">${pendAllCnt}</span></button>
-        </div>
-        ${cselHtml('fChan', state.filterChannel === 'all' ? '全部元数据通道' : state.filterChannel, [
-          { value: 'all', label: '全部元数据通道' },
-          { value: 'PNG', label: 'PNG iTXt / tEXt' },
-          { value: 'XMP', label: 'JPEG / WebP XMP' },
-        ], state.filterChannel)}
-        <button type="button" class="outline-btn sm" style="margin-left:auto" data-tab="registry">${window.kicon('book-open:duotone', 12)}<span>登记台账 (${state.registry.length})</span></button>
-      </div>
-
-      <div class="sa-table-wrap">
-        <table class="sa-audit-table">
-          <thead>
-            <tr>
-              ${renderSortTh('audit', 'code', '核验编号', state.auditSort)}
-              ${renderSortTh('audit', 'title', '样本文件', state.auditSort)}
-              ${renderSortTh('audit', 'explicit', '四角显式角标', state.auditSort)}
-              ${renderSortTh('audit', 'implicit', '隐式元数据通道', state.auditSort)}
-              ${renderSortTh('audit', 'status', '核验结论', state.auditSort)}
-            </tr>
-          </thead>
-          <tbody>
-            ${pageItems.length ? pageItems.map((r) => `
-              <tr class="${sel && r.code === sel.code ? 'sel' : ''}" tabindex="0" data-audit-code="${esc(r.code)}">
-                <td class="num" style="font-weight:600">${esc(r.code)}</td>
-                <td>
-                  <div class="audit-file-cell">
-                    ${r.thumb ? `<img class="audit-row-thumb" src="${esc(r.thumb)}" alt="${esc(r.title)}" />` : `<div class="audit-row-thumb" style="display:grid;place-items:center">${window.kicon('shield:duotone', 13)}</div>`}
-                    <span style="font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis" title="${esc(r.title)}">${esc(r.title)}</span>
-                  </div>
-                </td>
-                <td><span class="sa-pill ${r.explicit ? 'ok' : 'warn'}">${r.explicit ? '显式✓' : '显式×'} · ${esc(r.ocr)}</span></td>
-                <td><span class="sa-pill ${r.implicit ? 'ok' : 'warn'}">${r.implicit ? '隐式✓' : '隐式×'} · ${esc(r.channel)}</span></td>
-                <td><span class="sa-pill ${r.status === 'pass' ? 'ok' : 'warn'}">${r.status === 'pass' ? '双标通过' : '待补标'}</span></td>
-              </tr>
-            `).join('') : '<tr><td colspan="5" class="muted" style="text-align:center;padding:18px">当前筛选条件下暂无匹配核验样本</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-
-      ${renderPagerHtml(state.auditPage, totalPages, filtered.length, '条', 'data-audit-page')}
-
-      <div class="sa-card" style="display:grid;grid-template-columns:1fr auto 1fr auto;gap:8px;align-items:center;padding:8px 12px">
-        <input id="markLabelIn" class="sa-filter-in" style="width:100%" value="${esc(state.markLabel)}" placeholder="显式角标文案…" aria-label="显式角标文案" />
-        ${cselHtml('markPos', { br: '右下角标', bl: '左下角标', tr: '右上角标', tl: '左上角标' }[state.markPos] || '右下角标', [
-          { value: 'br', label: '右下角标' },
-          { value: 'bl', label: '左下角标' },
-          { value: 'tr', label: '右上角标' },
-          { value: 'tl', label: '左上角标' },
-        ], state.markPos, 'up')}
-        <input id="markSourceIn" class="sa-filter-in" style="width:100%" value="${esc(state.markSource)}" placeholder="素材来源声明…" aria-label="素材来源声明" />
-        <button type="button" class="seal sm" id="reMarkTopBtn" ${state.auditing ? 'disabled' : ''}>
-          ${window.kicon('check:line', 12)}
-          <span>对选中图补写双标</span>
-        </button>
-      </div>
-    `;
+    const locked=state.auditing?'disabled':'';
+    const act=(id,icon,label)=>'<button id="'+id+'" '+locked+'>'+window.kicon(icon,15)+label+'</button>';
+    const flags=r=>signal(r.explicit,r.explicit?'有角标':'未见角标')+signal(r.implicit,r.implicit?'有内嵌':'未见内嵌');
+    pane.innerHTML='<section class="checks"><header class="proof-line"><strong>当前素材</strong><div>'+act('quickSampleAuditBtn','layers:line','查 4 张')+act('quick20AuditBtn','grid:duotone','查 20 张')+act('uploadInspectBtn','upload:line','上传检查')+'</div></header>'+
+      '<div class="material-grid" id="batchDropzone">'+series.map(it=>'<article><button class="art-photo" data-inspect-work="'+it.idx+'" '+locked+'><img alt="'+esc(it.name)+'" src="'+esc(it.artworkUrl)+'"></button><div class="proof-line"><b>'+esc(it.name)+'</b><button data-inspect-work="'+it.idx+'" '+locked+'>详查 ↗</button></div><div class="proof-metrics" data-art="'+it.idx+'">正在核验原图…</div></article>').join('')+'</div>'+
+      '<div class="audit-line"><input id="auditFilterIn" type="search" placeholder="搜索图片" aria-label="搜索图片" value="'+esc(state.filterText)+'">'+[['all','全部',allRows.length],['pass','标识齐全',passAllCnt],['pending','待核对',pendAllCnt]].map(([key,label,n])=>'<button data-audit-status="'+key+'" aria-pressed="'+(state.filterStatus===key)+'">'+label+' '+n+'</button>').join('')+'<span role="status">'+(bp?'已检查 '+doneCnt+'/'+totalCnt:state.auditing?'检查中…':'')+'</span></div>'+
+      (bp?'<progress class="batch-meter" max="'+totalCnt+'" value="'+doneCnt+'"></progress>':'')+
+      '<div class="audit-body"><div><div class="audit-gallery">'+pageItems.map(r=>'<button data-audit-code="'+esc(r.code)+'" aria-pressed="'+(sel===r)+'">'+(r.thumb?'<img src="'+esc(r.thumb)+'" alt="">':'<span>请重新上传原图</span>')+'<b title="'+esc(r.title)+'">'+esc(r.title)+'</b><span class="proof-metrics">'+flags(r)+'</span></button>').join('')+'</div>'+(pageItems.length?renderPagerHtml(state.auditPage,totalPages,filtered.length,'张','data-audit-page'):'<p class="muted">'+(allRows.length?'没有匹配的图片':'点击上方作品，或拖入图片检查')+'</p>')+'</div>'+
+      '<aside class="mark-tools">'+(sel?'<b>'+esc(sel.title)+'</b><div class="proof-metrics">'+flags(sel)+'</div><p>'+esc(sel.diagnosis)+'</p><details><summary>文件标识</summary><pre id="metaJsonPre">'+esc(JSON.stringify(sel.rawAigc,null,2))+'</pre>'+act('copyJsonBtn','copy:line','复制')+'</details>'+act('liveDiagnoseBtn','refresh:line','复查当前图片')+''+(sel.downloadUrl?'<a download href="'+esc(sel.downloadUrl)+'">下载已标识图片 ↓</a>':''):'')+
+      '<input id="markSourceIn" placeholder="填写素材出处" aria-label="素材出处" value="'+esc(state.markSource)+'"><input id="markLabelIn" aria-label="角标文字" value="'+esc(state.markLabel)+'"><select id="markCorner" aria-label="角标位置">'+['br','bl','tr','tl'].map((k,i)=>'<option value="'+k+'" '+(state.markPos===k?'selected':'')+'>'+['右下角','左下角','右上角','左上角'][i]+'</option>').join('')+'</select><div>'+(sel?act('reMarkBtn','shield:line','补充标识'):'')+act('uploadMarkBtn','upload:line','上传写标')+'</div></aside></div></section>';
   } else {
     const allReg = state.registry;
     const dualCnt = allReg.filter((r) => r.explicit_marked && r.implicit_marked).length;
@@ -1551,63 +939,20 @@ function renderMain() {
     if (state.regPage > totalRegPages) state.regPage = totalRegPages;
     if (state.regPage < 1) state.regPage = 1;
     const regStart = (state.regPage - 1) * REGISTRY_PAGE_SIZE;
-    const pageRegRows = filteredReg.slice(regStart, regStart + REGISTRY_PAGE_SIZE);
-
+    const pageRegRows=filteredReg.slice(regStart,regStart+REGISTRY_PAGE_SIZE);
     pane.innerHTML = `
-      <div class="sa-head">
-        <div class="sa-head-title">
-          <h1>文创作品版权来源与 GB 45438 双标登记台账</h1>
-          <span class="sa-pill ok">SQLite 实时落库</span>
-        </div>
-        <div class="sa-head-actions">
-          <button type="button" class="outline-btn sm" id="refreshRegistryBtn">${window.kicon('refresh:line', 12)}<span>刷新台账</span></button>
-          <a class="outline-btn sm" href="/api/registry/export?format=md" download>${window.kicon('download:line', 13)}<span>导出 MD</span></a>
-          <a class="outline-btn sm" href="/api/registry/export?format=json" download>${window.kicon('download:line', 13)}<span>导出 JSON</span></a>
-          <a class="seal sm" id="exportRegistryCsvBtn" href="/api/registry/export?format=csv" download>${window.kicon('download:line', 13)}<span>导出 CSV</span></a>
-        </div>
-      </div>
-
-      <div class="sa-kpis">
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge teal">${window.kicon('file-check:duotone', 18)}</span>
-          <div>
-            <div class="sa-kpi-top"><span>SQLite 在册</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${allReg.length}</span><span class="sa-kpi-unit">件</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge green">${window.kicon('shield:duotone', 18)}</span>
-          <div>
-            <div class="sa-kpi-top"><span>双标齐全</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${dualCnt}</span><span class="sa-kpi-unit">件</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge indigo">${window.kicon('layers:duotone', 18)}</span>
-          <div>
-            <div class="sa-kpi-top"><span>iTXt / XMP</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${itxtCnt} / ${xmpCnt}</span><span class="sa-kpi-unit">件</span></div>
-          </div>
-        </div>
-        <div class="sa-card kpi-icon-card">
-          <span class="ic-badge gold">${window.kicon('eye:duotone', 18)}</span>
-          <div>
-            <div class="sa-kpi-top"><span>核验样本</span></div>
-            <div class="sa-kpi-row"><span class="sa-kpi-val num">${state.inspectHistory.length}</span><span class="sa-kpi-unit">张</span></div>
-          </div>
-        </div>
-      </div>
-
+      ${materialCards(series)}
+      <div class="proof-line"><strong>全部登记 · ${allReg.length}</strong><div><button id="refreshRegistryBtn">刷新</button><a href="/api/registry/export?format=md" download>MD ↓</a>　<a href="/api/registry/export?format=json" download>JSON ↓</a>　<a id="exportRegistryCsvBtn" href="/api/registry/export?format=csv" download>全部 CSV ↓</a></div></div>
       <div class="sa-toolbar">
-        <input id="regFilterIn" class="sa-filter-in" style="width:236px" value="${esc(state.regSearch)}" placeholder="检索作品编号、标题、来源或指纹…" aria-label="检索双标登记台账" />
-        <div class="sa-seg-group" role="group" aria-label="显隐通道筛选">
+        <input id="regFilterIn" class="sa-filter-in" style="width:236px" value="${esc(state.regSearch)}" placeholder="检索作品编号、标题、来源或校验码…" aria-label="检索 AI 标识登记表" />
+        <div class="sa-seg-group" role="group" aria-label="标识类型筛选">
           <button type="button" class="sa-seg-pill ${state.regChannel === 'all' ? 'on' : ''}" data-reg-chan="all"><span>全部通道</span><span class="sa-seg-cnt">${allReg.length}</span></button>
-          <button type="button" class="sa-seg-pill ${state.regChannel === 'dual' ? 'on' : ''}" data-reg-chan="dual"><span>双标齐全</span><span class="sa-seg-cnt">${dualCnt}</span></button>
-          <button type="button" class="sa-seg-pill ${state.regChannel === 'itxt' ? 'on' : ''}" data-reg-chan="itxt"><span>PNG iTXt</span><span class="sa-seg-cnt">${itxtCnt}</span></button>
-          <button type="button" class="sa-seg-pill ${state.regChannel === 'xmp' ? 'on' : ''}" data-reg-chan="xmp"><span>XMP 通道</span><span class="sa-seg-cnt">${xmpCnt}</span></button>
-          ${pendRegCnt > 0 ? `<button type="button" class="sa-seg-pill ${state.regChannel === 'pending' ? 'on' : ''}" data-reg-chan="pending"><span>待补标</span><span class="sa-seg-cnt">${pendRegCnt}</span></button>` : ''}
+          <button type="button" class="sa-seg-pill ${state.regChannel === 'dual' ? 'on' : ''}" data-reg-chan="dual"><span>标识齐全</span><span class="sa-seg-cnt">${dualCnt}</span></button>
+          <button type="button" class="sa-seg-pill ${state.regChannel === 'itxt' ? 'on' : ''}" data-reg-chan="itxt"><span>PNG 内嵌信息</span><span class="sa-seg-cnt">${itxtCnt}</span></button>
+          <button type="button" class="sa-seg-pill ${state.regChannel === 'xmp' ? 'on' : ''}" data-reg-chan="xmp"><span>JPEG / WebP 内嵌</span><span class="sa-seg-cnt">${xmpCnt}</span></button>
+          ${pendRegCnt > 0 ? `<button type="button" class="sa-seg-pill ${state.regChannel === 'pending' ? 'on' : ''}" data-reg-chan="pending"><span>待补充标识</span><span class="sa-seg-cnt">${pendRegCnt}</span></button>` : ''}
         </div>
-        <button type="button" class="outline-btn sm" style="margin-left:auto" data-action="quick-upload-mark">${window.kicon('upload:line', 12)}<span>上传新图补标入库</span></button>
+        <button type="button" class="outline-btn sm" style="margin-left:auto" data-action="quick-upload-mark">${window.kicon('upload:line', 12)}<span>上传新图补充标识</span></button>
       </div>
 
       <div class="sa-table-wrap">
@@ -1616,7 +961,7 @@ function renderMain() {
             <tr>
               ${renderSortTh('registry', 'work_id', '作品登记编号', state.regSort)}
               ${renderSortTh('registry', 'title', '作品标题', state.regSort)}
-              ${renderSortTh('registry', 'channel', '显隐双标通道', state.regSort)}
+              ${renderSortTh('registry', 'channel', 'AI 标识类型', state.regSort)}
               ${renderSortTh('registry', 'source', '素材来源与授权', state.regSort)}
               ${renderSortTh('registry', 'created_at', '登记入库时间', state.regSort)}
               ${renderSortTh('registry', 'status', '校验状态', state.regSort)}
@@ -1625,7 +970,7 @@ function renderMain() {
           <tbody>
             ${pageRegRows.length ? pageRegRows.map((r, i) => {
               const ch = deriveRegistryChannelInfo(r);
-              const pass = r.compliance_status === 'PASS' || ch.isDual;
+              const pass = ch.isDual && !!r.source_materials && !!(r.license||r.license_name);
               const workId = r._workId || sanitizeUiText(r.work_id || ('REG-' + String(r.id || (regStart + i + 1)).padStart(3, '0')));
               const fileHref = r.file_path && String(r.file_path).startsWith('outputs/') ? ('/' + String(r.file_path).replace(/^\/+/, '')) : '';
               return `
@@ -1635,12 +980,12 @@ function renderMain() {
                   </td>
                   <td style="font-weight:600">${esc(sanitizeUiText(r.title || '未命名作品'))}</td>
                   <td><span class="sa-pill ${ch.isDual ? 'ok' : 'warn'}">${esc(ch.label)}</span></td>
-                  <td class="muted">${esc(sanitizeUiText(r.source_materials || '自有原创 / 公有领域'))} · ${esc(sanitizeUiText(r.license_name || r.license || 'CC0'))}</td>
+                  <td class="muted">${esc(sanitizeUiText(r.source_materials || '待补充来源'))} · ${esc(sanitizeUiText(r.license_name || r.license || '待核实'))}</td>
                   <td class="num muted">${esc(formatRegTime(r.created_at))}</td>
-                  <td><span class="sa-pill ${pass ? 'ok' : 'warn'}">${pass ? '双标通过' : '待补标'}</span></td>
+                  <td><span class="sa-pill ${pass ? 'ok' : 'warn'}">${pass ? 'AI 标识已合规' : '待补充标识'}</span></td>
                 </tr>
               `;
-            }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">当前筛选条件下暂无登记台账记录</td></tr>'}
+            }).join('') : '<tr><td colspan="6" class="muted" style="text-align:center;padding:20px">当前筛选条件下暂无登记记录</td></tr>'}
           </tbody>
         </table>
       </div>
@@ -1702,19 +1047,19 @@ function bindStage3dEvents() {
   vp.ondblclick = () => {
     state.flipped = !state.flipped;
     card.classList.toggle('is-flipped', state.flipped);
-    toast(state.flipped ? '已翻转至背面邮戳与 GB 45438 溯源版' : '已翻回正面实物样机');
+    toast(state.flipped ? '已翻转至背面邮戳与标识溯源版' : '已翻回正面实物样机');
   };
 }
 
 async function fetchImageAsFile(url, filename) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error('样本读取失败');
+  const r = await fetch(url,{cache:'no-store'});
+  if (!r.ok) throw new Error('图片读取失败');
   const blob = await r.blob();
   return new File([blob], filename, { type: blob.type || 'image/png' });
 }
 
 async function executePatternGeneration(rawTopic, opts = {}) {
-  if (state.generating) return;
+  if (state.generating || state.rebuildingPdf) return;
   const check = validatePromptInput(rawTopic);
   if (!check.ok) {
     state.promptError = check.msg;
@@ -1732,20 +1077,28 @@ async function executePatternGeneration(rawTopic, opts = {}) {
   const appendAfterIdx = typeof opts.appendAfterIdx === 'number' ? opts.appendAfterIdx : -1;
 
   state.promptError = '';
+  const advance=window.startTask('本地排版','核对印稿','保存作品');
   state.generating = true;
   state.variantLoadingIdx = appendAfterIdx;
   if (opts.style) state.genStyle = opts.style;
   renderMain();
 
   try {
+    const simple = state.tab==='patterns';
+    const previous = simple && currentArt ? state.activeTopic : '';
+    const refName='';
+    const base = previous || refName || '';
+    const cleanBase =  /石青|金箔|水彩|织锦|木刻/.test(topic) ? base.replace(/石青金箔|石青|金箔|水彩|织锦|木刻/g,'') : base;
+    const request = cleanBase && topic.length<76 ? cleanBase.replace(/[，,、 ]+$/,'').slice(0,79-topic.length)+'，'+topic : topic;
     const bodyPayload = {
-      topic,
-      style: useStyle,
-      aspect: useAspect,
-      count: useCount,
+      topic: request,
+      style: simple ? (/水彩/.test(topic)?'watercolor':/织锦/.test(topic)?'brocade':/石青|金箔/.test(topic)?'cyan_gold':/木刻/.test(topic)?'woodcut':'auto') : useStyle,
+      aspect: simple ? '3:2' : useAspect,
+      count: simple ? 3 : useCount,
     };
-    if (variantOf) bodyPayload.variant_of = variantOf;
-    if (state.preferredProvider && state.preferredProvider !== 'auto') {
+    if (variantOf || base) bodyPayload.variant_of = (variantOf || base).slice(0,80);
+    if (simple) bodyPayload.preferred_provider = 'cc0_archival';
+    else if (state.preferredProvider && state.preferredProvider !== 'auto') {
       bodyPayload.preferred_provider = state.preferredProvider;
     }
 
@@ -1756,17 +1109,28 @@ async function executePatternGeneration(rawTopic, opts = {}) {
     });
 
     if (!res.ok) {
-      let errMsg = '生成请求被拦截或服务暂忙，请检查提示词后重试';
+      let errMsg = '生成未完成，请检查描述后重试';
       try {
         const errJson = await res.json();
         if (errJson && errJson.detail) errMsg = String(errJson.detail);
       } catch (_) {}
-      state.promptError = errMsg;
+      advance(true);state.promptError = errMsg;
       toast(errMsg);
       return;
     }
 
-    const bundle = await res.json();
+    const bundle = await res.json();advance();
+    const files=(bundle.patterns||[]).flatMap(p=>p.products||[]);
+    const checks=await Promise.all(files.map(checkPdf));
+    if(checks.length!==bodyPayload.count*3||checks.some(v=>!v.passed))throw Error('印稿未通过检查，请打开印刷文件核对');
+    advance();
+    if (!bundle.patterns?.[0]?.pattern_rel) throw Error('暂时没有生成图片，请重试');
+    if(simple){
+      state.inspectorOpen=false;
+      if(currentArt && !recentTurns.length && state.activeTopic) recentTurns.push(state.activeTopic);
+      recentTurns=[...recentTurns,topic].slice(-8);
+    }
+    printSelection=-1;currentArt = true; reference = -1;
     if (appendAfterIdx >= 0 && state.presets && Array.isArray(state.presets.patterns) && bundle.patterns?.length) {
       const nextPats = state.presets.patterns.slice();
       const newPat = { ...bundle.patterns[0], title_zh: `${bundle.patterns[0].title_zh} · 变体` };
@@ -1786,14 +1150,14 @@ async function executePatternGeneration(rawTopic, opts = {}) {
       state.seriesIdx = 0;
       state.onlyFavorites = false;
       state.customTopic = '';
-      toast(`已生成 ${bundle.patterns?.length || useCount} 套文创方案与出血印稿 PDF`);
+      if (!simple) toast(`已生成 ${bundle.patterns?.length || useCount} 套文创方案与出血印稿 PDF`);
     }
 
     state.flipped = false;
     await Promise.all([loadHistory(), loadRegistry(), loadProviders()]);
-    saveStore();
+    saveStore();advance();
   } catch (err) {
-    state.promptError = err?.message || '网络或模型请求异常，请重试';
+    advance(true);state.promptError = err?.message || '网络或 AI 服务异常，请重试';
     toast(state.promptError);
   } finally {
     state.generating = false;
@@ -1811,21 +1175,21 @@ async function inspectSingleWithLiveLlm(file, displayTitle, thumbHint = '') {
     const fd = new FormData();
     fd.append('file', file);
     const res = await fetch('/api/aigc/inspect?live_diagnosis=true', { method: 'POST', body: fd });
-    if (!res.ok) throw new Error('单图深度核验未完成，请重试');
+    if (!res.ok) throw new Error('图片检查未完成，请重试');
     const d = await res.json();
     const hasExp = !!d.has_explicit_mark;
     const hasImp = !!d.has_implicit_mark;
     const kw = (d.explicit?.matched_keywords || []).slice(0, 2).join('/');
-    const rawConf = Number(d.explicit?.confidence ?? d.explicit?.hits?.[0]?.confidence ?? (hasExp ? 0.96 : 0));
-    const conf = hasExp ? Math.max(85, Math.round(rawConf <= 1 ? rawConf * 100 : rawConf)) : 0;
+    const rawConf = Number(d.explicit?.confidence ?? d.explicit?.hits?.[0]?.confidence ?? 0);
+    const conf = Math.round(rawConf <= 1 ? rawConf * 100 : rawConf);
     const code = 'INS-' + String(Date.now()).slice(-4);
     sessionFileMap.set(code, file);
     const rec = {
       code,
-      tag: '单图实测',
+      tag: '单图检查',
       title: sanitizeUiText(displayTitle || d.filename || file.name),
       thumb: thumbHint || URL.createObjectURL(file),
-      sampleUrl: thumbHint || '',
+      sampleUrl: thumbHint.startsWith('/outputs/')?thumbHint:'',
       explicit: hasExp,
       implicit: hasImp,
       confidence: conf,
@@ -1834,14 +1198,15 @@ async function inspectSingleWithLiveLlm(file, displayTitle, thumbHint = '') {
       status: d.dual_mark_pass ? 'pass' : 'pending',
       rawAigc: d.implicit?.aigc || { Label: '0', Status: 'missing_gb45438_metadata', SHA256: d.implicit?.sha256 || '' },
       diagnosis: sanitizeUiText(d.llm_diagnosis?.diagnosis || ''),
-      diagModel: '实时合规审计引擎',
+      diagModel: 'AI 标识检查',
     };
+    state.batchProgress=null;state.filterText='';
     state.inspectHistory = [rec].concat(state.inspectHistory.filter((x) => x.title !== rec.title)).slice(0, 60);
     state.selectedAuditCode = code;
     state.auditPage = 1;
     state.filterStatus = 'all';
     saveStore();
-    toast(`已完成《${rec.title}》显隐双标字节核验与实时诊断`);
+    toast(`已完成《${rec.title}》AI 标识检查`);
   } catch (err) {
     toast(err?.message || '自查请求异常');
   } finally {
@@ -1851,36 +1216,40 @@ async function inspectSingleWithLiveLlm(file, displayTitle, thumbHint = '') {
   }
 }
 
-async function markSingleFile(file) {
+async function markSingleFile(file,previous=null) {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('label', state.markLabel || 'AI生成 · 墨以文化');
   fd.append('position', state.markPos || 'br');
-  fd.append('source_materials', state.markSource || '自有原创 / 公有领域馆藏素材');
+  if(!state.markSource.trim()) throw Error('请先填写素材出处');
+  fd.append('source_materials', state.markSource.trim());
+  fd.append('license_name','上传者声明，授权待核实');
   const res = await fetch('/api/aigc/mark', { method: 'POST', body: fd });
-  if (!res.ok) throw new Error('双标写入服务暂忙，请重试');
+  if (!res.ok) throw new Error('标识保存暂忙，请重试');
   const d = await res.json();
-  const code = 'MRK-' + String(Date.now()).slice(-4);
+  if(!d.download_url) throw Error('补标文件未生成');
+  const markedFile=await fetchImageAsFile(d.download_url,file.name);
+  const code = previous?.code || 'MRK-' + crypto.randomUUID().slice(0,10);
   const rec = {
     code,
-    tag: '已写双标',
+    tag: '已写标识', verifiedHash:d.registry?.sha256||'',
     title: sanitizeUiText(file.name),
     thumb: d.download_url || URL.createObjectURL(file),
     sampleUrl: d.download_url || '',
     downloadUrl: d.download_url || '',
-    explicit: true,
+    explicit: !!d.explicit_readback?.has_explicit_mark,
     implicit: !!d.readback_ok,
-    confidence: 98,
     ocr: (state.markLabel || 'AI生成').slice(0, 8),
-    channel: (d.channels || ['PNG iTXt', 'tEXt']).join(' + '),
-    status: d.readback_ok ? 'pass' : 'pending',
+    channel: (d.channels || ['PNG 内嵌信息']).join(' + '),
+    status: d.readback_ok && d.explicit_readback?.has_explicit_mark ? 'pass' : 'pending',
     rawAigc: d.aigc || {},
-    diagnosis: sanitizeUiText(d.llm_diagnosis?.diagnosis || 'GB 45438-2025 显式角标与隐式元数据写入并字节级读回通过，已同步入账。'),
-    diagModel: '双通道字节核验器',
+    diagnosis: sanitizeUiText(d.llm_diagnosis?.diagnosis || '画面角标与文件内嵌信息已写入并核对通过，已同步登记。'),
+    diagModel: 'AI 标识检查',
   };
-  sessionFileMap.set(code, file);
+  sessionFileMap.set(code, markedFile);
+  state.filterStatus='all';state.filterText='';state.filterChannel='all';state.auditSort={key:'',dir:'none'};
   state.freshStampCode = code;
-  state.inspectHistory = [rec].concat(state.inspectHistory.filter((x) => x.title !== rec.title)).slice(0, 60);
+  state.inspectHistory = [rec].concat(state.inspectHistory.filter((x) => x.code !== code)).slice(0, 60);
   state.selectedAuditCode = code;
   state.auditPage = 1;
   state.regPage = 1;
@@ -1914,7 +1283,7 @@ async function handleFilesUpload(fileList, mode) {
       await loadRegistry();
       state.regPage = 1;
       saveStore();
-      toast(`已完成 ${Math.min(files.length, 20)} 张图片双标写入，登记台账已同步更新`);
+      toast(`已完成 ${Math.min(files.length, 20)} 张图片的 AI 标识写入，登记表已更新`);
       return;
     }
 
@@ -1943,7 +1312,7 @@ async function handleFilesUpload(fileList, mode) {
         method: 'POST',
         body: fd,
       });
-      if (!res.ok) throw new Error('批量核验请求未通过，请重试');
+      if (!res.ok) throw new Error('批量检查未完成，请重试');
       const payload = await res.json();
       const items = payload.items || [];
 
@@ -1964,18 +1333,18 @@ async function handleFilesUpload(fileList, mode) {
 
         collected.push({
           code,
-          tag: '并发实测',
+          tag: '批量检查',
           title: sanitizeUiText(d.filename || origFile?.name || `sample_${offset + idx + 1}.png`),
           thumb: thumbUrl,
           explicit: hasExp,
           implicit: hasImp,
-          confidence: hasExp ? 95 : 0,
-          ocr: hasExp ? (kw || '显式命中') : '未检出',
+
+          ocr: hasExp ? (kw || '画面角标') : '未检出',
           channel: (d.implicit?.channels || []).join(' + ') || '未检出',
           status: d.dual_mark_pass ? 'pass' : 'pending',
           rawAigc: d.implicit?.aigc || { Label: '0', Status: 'missing_gb45438_metadata', SHA256: d.implicit?.sha256 || '' },
-          diagnosis: sanitizeUiText(d.llm_diagnosis?.diagnosis || (d.dual_mark_pass ? '四角显式与隐式元数据双通道校验通过。' : '检测到标识缺失，可点击一键补写双标识。')),
-          diagModel: '双通道字节核验器',
+          diagnosis: sanitizeUiText(d.llm_diagnosis?.diagnosis || (d.dual_mark_pass ? '画面角标与文件内嵌信息均已检出。' : '检测到标识缺失，可点击一键补充标识。')),
+          diagModel: 'AI 标识检查',
         });
       });
 
@@ -1986,9 +1355,9 @@ async function handleFilesUpload(fileList, mode) {
 
     saveStore();
     const bp = state.batchProgress;
-    toast(`并发自查完成：已检 ${bp.done}/${bp.total} · 显式 ${bp.explicitHits} · 隐式 ${bp.implicitHits}`);
+    toast(`批量检查完成：已查 ${bp.done}/${bp.total} · 画面角标 ${bp.explicitHits} · 内嵌信息 ${bp.implicitHits}`);
   } catch (err) {
-    toast(err.message || '图片核验未完成，请重试');
+    toast(err.message || '图片检查未完成，请重试');
   } finally {
     state.auditing = false;
     render();
@@ -1997,19 +1366,19 @@ async function handleFilesUpload(fileList, mode) {
 
 async function runQuickSampleBatchAudit() {
   if (state.auditing) return;
-  toast('正在拉取 4 张老街样机与馆藏原片执行并发核验…');
+  toast('正在读取示例图片…');
   try {
     const seeds = buildDefaultAuditSeeds(state.presets || state.defaultPresets);
     const files = await Promise.all(seeds.map((s) => fetchImageAsFile(s.sampleUrl, s.title)));
     await handleFilesUpload(files, 'inspect');
   } catch (err) {
-    toast(err.message || '示例自查加载失败');
+    toast(err.message || '示例图片加载失败');
   }
 }
 
 async function runQuick20BatchAudit() {
   if (state.auditing) return;
-  toast('正在并发拉取 20 张老街样机与馆藏混合图执行核验…');
+  toast('正在读取 20 张示例图片进行批量检查…');
   try {
     const bundle = state.presets || state.defaultPresets || FALLBACK_PRESETS;
     const pats = bundle.patterns || [];
@@ -2028,7 +1397,7 @@ async function runQuick20BatchAudit() {
       { url: 'static/assets/cc0/lacquer_landscape.jpg', ext: '.jpg', stem: '馆藏山水漆纹_CC0素材' },
       { url: 'static/assets/cc0/ogival_brocade.jpg', ext: '.jpg', stem: '馆藏几何织锦_CC0素材' },
       { url: 'static/assets/cc0/bats_lattice.jpg', ext: '.jpg', stem: '近代花窗格栅_CC0底片' },
-      { url: 'static/assets/cc0/water_wave.jpg', ext: '.jpg', stem: '江滩水波纹样_待补标原片' },
+      { url: 'static/assets/cc0/water_wave.jpg', ext: '.jpg', stem: '江滩水波纹样_待补标识原片' },
     ];
     const combinedSources = pool.concat(cc0Pool);
     const baseBlobs = await Promise.all(
@@ -2050,7 +1419,7 @@ async function runQuick20BatchAudit() {
     }
     await handleFilesUpload(files20, 'inspect');
   } catch (err) {
-    toast(err.message || '20 图并发核验加载失败');
+    toast(err.message || '20 张图片加载失败');
   }
 }
 
@@ -2064,22 +1433,22 @@ async function remarkSelectedSample() {
     return;
   }
   let targetFile = sessionFileMap.get(sel.code);
-  if (!targetFile && (sel.sampleUrl || sel.thumb)) {
+  if (!targetFile && (sel.sampleUrl)) {
     try {
-      targetFile = await fetchImageAsFile(sel.sampleUrl || sel.thumb, sel.title.replace(/\s+/g, '_'));
+      targetFile = await fetchImageAsFile(sel.sampleUrl, sel.title.replace(/\s+/g, '_'));
     } catch (_) {}
   }
   if (targetFile) {
     state.auditing = true;
     renderMain();
     try {
-      await markSingleFile(targetFile);
+      await markSingleFile(targetFile,sel);
       await loadRegistry();
       state.regPage = 1;
       saveStore();
-      toast('已补写 GB 45438-2025 双标并写入 SQLite 登记台账');
+      toast('已补充 AI 标识并保存到登记表');
     } catch (err) {
-      toast(err.message || '补写双标失败');
+      toast(err.message || '补充标识失败');
     } finally {
       state.auditing = false;
       render();
@@ -2090,26 +1459,30 @@ async function remarkSelectedSample() {
   }
 }
 
-async function runLiveDiagnoseOnSelected() {
-  if (state.liveDiagnosing || state.auditing) return;
-  const filtered = getFilteredAuditRows();
-  const sel = filtered.find((r) => r.code === state.selectedAuditCode) || filtered[0];
-  if (!sel) return;
-  let targetFile = sessionFileMap.get(sel.code);
-  if (!targetFile && (sel.sampleUrl || sel.thumb)) {
-    try {
-      targetFile = await fetchImageAsFile(sel.sampleUrl || sel.thumb, sel.title.replace(/\s+/g, '_'));
-    } catch (_) {}
-  }
-  if (!targetFile) {
-    toast('请先选择内置作品或本地上传图片');
-    return;
-  }
-  await inspectSingleWithLiveLlm(targetFile, sel.title, sel.thumb);
+async function runLiveDiagnoseOnSelected(){
+  if(state.auditing)return;
+  const row=state.inspectHistory.find(x=>x.code===state.selectedAuditCode);
+  if(!row)return;
+  const verifyStage=window.startTask('读取文件','复查标识');state.auditing=true;renderMain();
+  try{
+    const file=row.downloadUrl?await fetchImageAsFile(row.downloadUrl,row.title):sessionFileMap.get(row.code)||(row.sampleUrl?await fetchImageAsFile(row.sampleUrl,row.title):null);
+    if(!file)throw Error('请重新选择原图');
+    verifyStage();const form=new FormData();form.append('file',file);
+    const response=await fetch('/api/aigc/inspect?live_diagnosis=false',{method:'POST',body:form});
+    if(!response.ok)throw Error('复查暂未完成');
+    const d=await response.json();
+    if(row.verifiedHash && d.implicit?.sha256!==row.verifiedHash)throw Error('文件与已登记版本不一致');
+    row.explicit=!!d.has_explicit_mark;row.implicit=!!d.has_implicit_mark;
+    row.status=row.explicit&&row.implicit?'pass':'pending';
+    row.rawAigc=d.implicit?.aigc||{};row.channel=(d.implicit?.channels||[]).join(' + ')||'未检出';
+    row.ocr=(d.explicit?.matched_keywords||[]).join('、')||'未检出';
+    row.diagnosis=row.status==='pass'?'复查完成，画面角标和文件标识均已检出。':'复查完成，标识仍不完整。';
+    sessionFileMap.set(row.code,file);saveStore();verifyStage();toast(row.diagnosis);
+  }catch(err){verifyStage(true);toast(err.message||'复查失败，请重试')}finally{state.auditing=false;render()}
 }
 
 function bindDynamicEvents() {
-  bindStage3dEvents();
+  bindPrint();bindProofs();
 
   const gIn = document.getElementById('globalSearchIn');
   if (gIn) {
@@ -2157,7 +1530,7 @@ function bindDynamicEvents() {
       saveStore();
     };
     tIn.onkeydown = (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.isComposing && !e.shiftKey) {
         e.preventDefault();
         executePatternGeneration(tIn.value);
       }
@@ -2165,6 +1538,7 @@ function bindDynamicEvents() {
   }
   const mIn = document.getElementById('editMatIn');
   if (mIn) mIn.oninput = () => { state.editMaterial = mIn.value; };
+  const corner=document.getElementById('markCorner');if(corner)corner.onchange=()=>{state.markPos=corner.value};
   const mlIn = document.getElementById('markLabelIn');
   if (mlIn) mlIn.oninput = () => { state.markLabel = mlIn.value; };
   const msIn = document.getElementById('markSourceIn');
@@ -2197,23 +1571,7 @@ function bindDynamicEvents() {
     refreshRegBtn.onclick = async () => {
       await loadRegistry();
       render();
-      toast(`已同步 SQLite 双标登记台账（共 ${state.registry.length} 件）`);
-    };
-  }
-
-  const resetBtn = document.getElementById('resetAuditDemoBtn');
-  if (resetBtn) {
-    resetBtn.onclick = () => {
-      state.inspectHistory = buildDefaultAuditSeeds(state.presets || state.defaultPresets);
-      state.batchProgress = null;
-      state.auditPage = 1;
-      state.filterStatus = 'all';
-      state.filterChannel = 'all';
-      state.filterText = '';
-      state.selectedAuditCode = state.inspectHistory[0]?.code || '';
-      saveStore();
-      render();
-      toast('已恢复 4 张对比核验样本');
+      toast(`已同步登记表（共 ${state.registry.length} 件）`);
     };
   }
 
@@ -2222,55 +1580,6 @@ function bindDynamicEvents() {
     genBtn.onclick = () => {
       const raw = document.getElementById('topicIn')?.value ?? state.customTopic;
       executePatternGeneration(raw);
-    };
-  }
-
-  const rebBtn = document.getElementById('rebuildPdfBtn');
-  if (rebBtn) {
-    rebBtn.onclick = async () => {
-      const series = getSeriesItems();
-      const curSer = series[state.seriesIdx];
-      if (!curSer || state.rebuildingPdf) return;
-      state.rebuildingPdf = true;
-      renderMain();
-      try {
-        const srcRel = state.product === 'tote_bag' ? curSer.toteRel : curSer.patternRel;
-        const res = await fetch('/api/patterns/rebuild-pdf', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            pattern_rel: srcRel,
-            series_title: curSer.name,
-            product_key: state.product,
-            bleed_mm: Number(state.editBleed) || 3,
-            material: state.editMaterial || '350g特种哑粉白卡',
-          }),
-        });
-        const d = await res.json();
-        if (d.ok && state.presets?.patterns?.[state.seriesIdx]) {
-          const prods = state.presets.patterns[state.seriesIdx].products || [];
-          const hit = prods.find((x) => x.product_key === state.product);
-          if (hit) {
-            hit.material_id = d.material_id;
-            hit.pdf_filename = d.pdf_filename;
-            hit.pdf_url = d.pdf_url;
-            hit.pdf_preview_rel = d.pdf_preview_rel;
-            hit.bleed_mm = d.bleed_mm;
-            hit.material = d.material;
-            hit.verify = d.verify;
-          }
-          state.stageMode = 'pdf';
-          state.showStage3d = true;
-          state.flipped = false;
-          saveStore();
-          toast(`已按 ${state.editBleed}mm 出血重出印刷级 PDF`);
-        }
-      } catch (_) {
-        toast('印稿重算未完成，请稍后重试');
-      } finally {
-        state.rebuildingPdf = false;
-        render();
-      }
     };
   }
 
@@ -2288,7 +1597,7 @@ function bindDynamicEvents() {
   if (copyBtn) {
     copyBtn.onclick = () => {
       navigator.clipboard?.writeText(document.getElementById('metaJsonPre')?.textContent || '');
-      toast('已复制 GB 45438-2025 隐式元数据 JSON');
+      toast('已复制标识信息');
     };
   }
 }
@@ -2317,7 +1626,11 @@ document.addEventListener('keydown', (e) => {
       return;
     }
   }
+  if(document.getElementById('printOptions')?.open)return;
   if (e.key === 'Escape') {
+    document.body.classList.remove('sketch-drawer');
+
+    if(showArchive){showArchive=false;renderTopBar();return;}
     if (state.zoomIdx >= 0) {
       state.zoomIdx = -1;
       renderZoomModal();
@@ -2328,6 +1641,19 @@ document.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('click', async (e) => {
+  if(!e.target.closest('[data-sketch="drawer"]'))document.body.classList.remove('sketch-drawer');
+  if((state.generating||state.rebuildingPdf) && e.target.closest('[data-tab],[data-history-idx],[data-sketch=new],[data-zoom-idx]')) return;
+  const pickRef=e.target.closest('[data-reference]');
+  if(pickRef && !state.generating){
+    const idx=Number(pickRef.dataset.reference); reference=reference===idx?-1:idx;
+    const theme=getSeriesItems()[idx].name.split('·')[0].trim();
+    if(reference===idx){state.customTopic=theme;await executePatternGeneration(theme);}
+    return;
+  }
+  const control=e.target.closest('[data-sketch]');
+  if(control){sketchAction(control.dataset.sketch);return;}
+  if(showArchive && !e.target.closest('.paper-history')){showArchive=false;renderTopBar();}
+  if(state.generating && e.target.closest('[data-history-idx]'))return;
   const zoomModalEl = document.getElementById('zoomModal');
   if (state.zoomIdx >= 0 && e.target === zoomModalEl) {
     state.zoomIdx = -1;
@@ -2340,7 +1666,8 @@ document.addEventListener('click', async (e) => {
     e.stopPropagation();
     state.zoomIdx = Number(zoomBtn.getAttribute('data-zoom-idx'));
     state.zoomMagnified = false;
-    state.zoomMode = 'mockup';
+    if(zoomBtn.dataset.kindPreview) state.product=zoomBtn.dataset.kindPreview;
+    state.zoomMode = zoomBtn.dataset.kindPreview?'mockup':'artwork';
     renderZoomModal();
     return;
   }
@@ -2447,7 +1774,7 @@ document.addEventListener('click', async (e) => {
         state.auditing = false;
         state.liveDiagnosing = false;
         renderMain();
-        toast(err?.message || '作品样本读取失败');
+        toast(err?.message || '作品图片读取失败');
       }
     }
     return;
@@ -2457,10 +1784,10 @@ document.addEventListener('click', async (e) => {
   if (inspectUnmarkedBtn) {
     if (state.auditing) return;
     try {
-      const f = await fetchImageAsFile('static/assets/cc0/water_wave.jpg', '清末江波水纹_未标对照原片.jpg');
-      await inspectSingleWithLiveLlm(f, '清末江波水纹_未标对照原片.jpg', 'static/assets/cc0/water_wave.jpg');
+      const f = await fetchImageAsFile('static/assets/cc0/water_wave.jpg', '清末江波水纹_未标注参考图.jpg');
+      await inspectSingleWithLiveLlm(f, '清末江波水纹_未标注参考图.jpg', 'static/assets/cc0/water_wave.jpg');
     } catch (err) {
-      toast(err?.message || '对照原片读取失败');
+      toast(err?.message || '参考图片读取失败');
     }
     return;
   }
@@ -2503,7 +1830,7 @@ document.addEventListener('click', async (e) => {
   if (copyTargetBtn) {
     const preId = copyTargetBtn.getAttribute('data-copy-target');
     navigator.clipboard?.writeText(document.getElementById(preId)?.textContent || '');
-    toast('已复制 GB 45438-2025 JSON-LD 隐式元数据');
+    toast('已复制标识信息');
     return;
   }
 
@@ -2532,7 +1859,7 @@ document.addEventListener('click', async (e) => {
     if (id === 'genCount') state.genCount = val;
     if (id === 'imgProvider') {
       state.preferredProvider = val;
-      toast(`已切换生图路由：${friendlyProviderName(val)}`);
+      toast(`已切换生成方式：${friendlyProviderName(val)}`);
     }
     document.querySelectorAll('.csel.open').forEach((b) => b.classList.remove('open'));
     renderMain();
@@ -2589,6 +1916,7 @@ document.addEventListener('click', async (e) => {
     const idx = Number(histBtn.getAttribute('data-history-idx'));
     const found = state.topicHistory[idx];
     if (found) {
+      printSelection=-1;recentTurns=[];currentArt=true;showArchive=false;reference=-1;state.promptError='';state.customTopic='';
       state.presets = found;
       state.activeTopic = found.topic;
       if (found.params) {
@@ -2610,7 +1938,8 @@ document.addEventListener('click', async (e) => {
   const tabBtn = e.target.closest('[data-tab]');
   if (tabBtn) {
     const nextTab = tabBtn.getAttribute('data-tab');
-    state.tab = nextTab;
+    showArchive=false;state.tab = nextTab;
+    state.inspectorOpen=false;
     if (nextTab === 'registry') {
       await loadRegistry();
     }
@@ -2653,8 +1982,7 @@ document.addEventListener('click', async (e) => {
       renderTopBar();
       bindDynamicEvents();
     } else if (a === 'quick-upload-mark') {
-      state.uploadMode = 'mark';
-      document.getElementById('hiddenFileIn').click();
+      state.tab='audit';render();document.getElementById('markSourceIn')?.focus();toast('先填写素材出处，再点上传写标');
     } else if (a === 'load-default-preset') {
       state.presets = state.defaultPresets || FALLBACK_PRESETS;
       state.activeTopic = null;
@@ -2664,7 +1992,7 @@ document.addEventListener('click', async (e) => {
       state.tab = 'patterns';
       saveStore();
       render();
-      toast('已切换至内置示例：巴公房子经典三景');
+      toast('已切换至示例套系：巴公房子经典三景');
     }
     return;
   }
@@ -2744,24 +2072,27 @@ function render() {
 async function init() {
   render();
   await Promise.all([loadProviders(), loadPresets(), loadHistory(), loadRegistry()]);
-  if (state.activeTopic) {
+  if (!currentArt && state.tab!=='patterns') state.activeTopic=null;
+  if (state.activeTopic && currentArt) {
     const hasCustomSaved = saved.activePresets && saved.activePresets.topic === state.activeTopic && Array.isArray(saved.activePresets.patterns) && saved.activePresets.patterns.length;
     const foundHist = state.topicHistory.find((h) => h.topic === state.activeTopic);
-    if (hasCustomSaved) {
-      state.presets = saved.activePresets;
-    } else if (foundHist) {
+    if (foundHist) {
       state.presets = foundHist;
+      if(hasCustomSaved) for(const pat of foundHist.patterns){
+        const prior=saved.activePresets.patterns.find(it=>it.id===pat.id && it.sha256===pat.sha256);
+        if(!prior)continue;
+        for(const prod of pat.products){const edit=prior.products?.find(x=>x.product_key===prod.product_key&&x.ok&&x.pdf_filename?.startsWith('EDIT-'));if(edit)Object.assign(prod,edit)}
+      }
+    } else if(hasCustomSaved){state.presets=saved.activePresets;
     } else if (state.defaultPresets) {
       state.presets = state.defaultPresets;
       state.activeTopic = null;
     }
   } else if (state.defaultPresets) {
     state.presets = state.defaultPresets;
+    state.activeTopic=null;
   } else {
     state.presets = FALLBACK_PRESETS;
-  }
-  if (!state.inspectHistory.length) {
-    state.inspectHistory = buildDefaultAuditSeeds(state.presets);
   }
   if (!state.selectedAuditCode && state.inspectHistory.length) {
     state.selectedAuditCode = state.inspectHistory[0].code;

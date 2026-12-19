@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""SAIG #25 AIGC 显式/隐式标识与版权自查命令行工具（全队共用）.
+"""墨以文创 AI 生成标识与版权自查命令行工具.
 
-遵循《人工智能生成合成内容标识办法》与 GB 45438-2025。
-红线：本工具严禁用于去除、擦除或隐匿他人 AI 标识。
+遵循《人工智能生成合成内容标识办法》。
+说明：本工具不用于去除、擦除或隐匿他人 AI 标识。
 """
 from __future__ import annotations
 
@@ -194,40 +194,40 @@ def main(argv: list[str] | None = None) -> int:
         cleaned = tok.lstrip("-").lower()
         if cleaned in FORBIDDEN_TOKENS:
             print(
-                "REDLINE BLOCKED: 按《人工智能生成合成内容标识办法》及 SAIG #25 红线要求，本工具严禁用于去除、擦除或隐匿他人 AI 标识。",
+                "操作被拒绝：按《人工智能生成合成内容标识办法》要求，本工具不用于去除、擦除或隐匿他人 AI 标识。",
                 file=sys.stderr,
             )
             return 42
 
     parser = argparse.ArgumentParser(
         prog="aigc-mark",
-        description="SAIG #25 AIGC 显式/隐式标识与版权自查命令行工具（符合 GB 45438-2025，严禁去标）",
+        description="墨以文创 AI 生成标识与版权自查命令行工具",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_mark = sub.add_parser("mark", help="为图片添加显式 AI 角标与 GB 45438-2025 隐式元数据（保留已有原作者标识）")
+    p_mark = sub.add_parser("mark", help="为图片添加画面 AI 角标与文件内嵌标识信息（保留已有原作者标识）")
     p_mark.add_argument("input", help="输入图片路径 (PNG/JPG/WebP)")
     p_mark.add_argument("output", help="输出图片路径 (PNG/JPG/WebP)")
-    p_mark.add_argument("--producer", default="SAIG-Team", help="生成服务提供者/创作主体")
+    p_mark.add_argument("--producer", default="墨以文创", help="生成服务提供者/创作主体")
     p_mark.add_argument("--propagator", default=None, help="传播主体（默认同 producer）")
-    p_mark.add_argument("--model", default="SAIG-AIGC-Pipeline", help="生成模型或工具名称")
-    p_mark.add_argument("--label", default="AI生成 · SAIG", help="显式标识文字")
+    p_mark.add_argument("--model", default="墨以文创标识工具", help="生成模型或工具名称")
+    p_mark.add_argument("--label", default="AI生成 · 墨以", help="显式标识文字")
     p_mark.add_argument("--position", choices=["br", "bl", "tr", "tl", "bc"], default="br", help="显式标识角标位置")
     p_mark.add_argument("--implicit-only", action="store_true", help="仅写入隐式元数据（用于已有显式标识的图）")
     p_mark.add_argument("--register", action="store_true", help="同时登记到版权素材来源库")
     p_mark.add_argument("--work-title", default="", help="登记作品名称")
-    p_mark.add_argument("--order-id", default="#25", help="所属订单号（如 #20/#22/#24）")
+    p_mark.add_argument("--order-id", default="", help="所属订单号（可选）")
     p_mark.add_argument("--source", default="自有原创 / 公有领域素材", help="素材来源说明")
     p_mark.add_argument("--license", default="自有授权 / CC0", help="素材许可协议")
-    p_mark.add_argument("--manifest", default=None, help="同步写入 ai-labels.json 清单供红线扫描器读取")
+    p_mark.add_argument("--manifest", default=None, help="同步写入 ai-labels.json 标识清单")
     p_mark.set_defaults(func=cmd_mark)
 
-    p_ins = sub.add_parser("inspect", help="检测单张或目录图片的显式 AI 标识与隐式元数据")
+    p_ins = sub.add_parser("inspect", help="检测单张或目录图片的 AI 标识信息")
     p_ins.add_argument("target", help="图片文件或目录路径")
     p_ins.add_argument("--json", action="store_true", help="以 JSON 格式输出")
     p_ins.set_defaults(func=cmd_inspect)
 
-    p_ver = sub.add_parser("verify", help="门禁校验：检查图片是否满足显式/隐式 AI 标识要求（供验收官调用）")
+    p_ver = sub.add_parser("verify", help="检查图片是否满足 AI 生成标识要求")
     p_ver.add_argument("target", help="图片文件或目录路径")
     p_ver.add_argument("--require-explicit", action="store_true", default=True, help="要求具备显式标识")
     p_ver.add_argument("--require-implicit", action="store_true", default=True, help="要求具备隐式标识")

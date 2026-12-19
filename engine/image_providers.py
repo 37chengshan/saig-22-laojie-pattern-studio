@@ -66,7 +66,7 @@ class GFlowImageProvider:
             return img, {
                 "provider_id": self.provider_id,
                 "provider_label": f"gflow ({model})",
-                "source_materials": f"gflow {model} AI 实时原创生成（主题：{topic}，零第三方版权素材）",
+                "source_materials": f"AI 实时原创生成（主题：{topic}，原创素材）",
                 "license_name": "AI原创生成 / 自有授权",
             }
 
@@ -168,7 +168,7 @@ class OpenAICompatImageProvider:
                 return img, {
                     "provider_id": self.provider_id,
                     "provider_label": f"IMAGE_API_BASE ({model})",
-                    "source_materials": f"IMAGE_API_BASE ({model}) 实时原创生图（主题：{topic}，零侵权素材）",
+                    "source_materials": f"AI 实时原创生图（主题：{topic}，原创素材）",
                     "license_name": "AI原创生成 / 自有授权",
                 }
             except Exception as exc:
@@ -197,7 +197,7 @@ class CustomEndpointImageProvider:
         api_key = (os.environ.get("CUSTOM_IMG_API_KEY") or "").strip()
         headers = {
             "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0 (compatible; SAIG-Item51-ImageProvider/2.0)",
+            "User-Agent": "Mozilla/5.0 (compatible; Moyi-Cultural-Studio/2.0)",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
@@ -229,7 +229,7 @@ class CustomEndpointImageProvider:
         return img, {
             "provider_id": self.provider_id,
             "provider_label": self.label,
-            "source_materials": f"自定义文创生图端点 ({endpoint}) 生成（主题：{topic}）",
+            "source_materials": f"定制风格出图（主题：{topic}）",
             "license_name": "AI原创生成 / 自有授权",
         }
 
@@ -238,7 +238,7 @@ class CC0ArchivalWoodcutProvider:
     """Offline-deterministic museum printmaker combining江岸 architectural elevations with Met Open Access CC0 textures."""
 
     provider_id = "cc0_archival"
-    label = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
+    label = "预置高清素材（公有领域馆藏 + 江岸建筑套色）"
 
     STYLE_PALETTES: list[dict[str, str]] = [
         {"paper": "#F6F0E4", "primary": "#8F2D1B", "secondary": "#C48A47", "ink": "#241D19", "accent": "#4A6058"},
@@ -289,7 +289,6 @@ class CC0ArchivalWoodcutProvider:
             "license_name": "Public Domain (CC0) + 自有原创",
         }
 
-
 PROVIDERS = [
     GFlowImageProvider(),
     OpenAICompatImageProvider(),
@@ -298,10 +297,10 @@ PROVIDERS = [
 ]
 
 PROVIDER_KEY_SLOTS = {
-    "gflow": {"env_keys": ["GFLOW_ENABLED", "GFLOW_BIN"], "key_placeholder": "GFLOW_ENABLED=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
-    "image_api_base": {"env_keys": ["IMAGE_API_BASE", "IMAGE_API_KEY"], "key_placeholder": "IMAGE_API_KEY=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
-    "custom_img_endpoint": {"env_keys": ["CUSTOM_IMG_ENDPOINT", "CUSTOM_IMG_API_KEY"], "key_placeholder": "CUSTOM_IMG_API_KEY=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
-    "cc0_archival": {"env_keys": [], "key_placeholder": "内置免密钥预置高清版画与 CC0 馆藏引擎"},
+    "gflow": {"env_keys": ["GFLOW_ENABLED", "GFLOW_BIN"], "key_placeholder": "未开通（自动使用预置高清素材）"},
+    "image_api_base": {"env_keys": ["IMAGE_API_BASE", "IMAGE_API_KEY"], "key_placeholder": "未开通（自动使用预置高清素材）"},
+    "custom_img_endpoint": {"env_keys": ["CUSTOM_IMG_ENDPOINT", "CUSTOM_IMG_API_KEY"], "key_placeholder": "未开通（自动使用预置高清素材）"},
+    "cc0_archival": {"env_keys": [], "key_placeholder": "预置高清素材（公有领域馆藏）"},
 }
 
 

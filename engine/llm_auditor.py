@@ -66,30 +66,30 @@ def diagnose_aigc_inspection(
     aigc_obj = implicit.get("aigc") or {}
 
     fallback_summary = (
-        "该作品已同时具备显式 AI 标识与 GB 45438-2025 隐式元数据，符合 2025 年 9 月《人工智能生成合成内容标识办法》发布要求；已锁定原始生成主体字段，严禁去除或篡改。"
+        "该作品已同时具备画面角标与文件内嵌 AI 标识信息，符合 AI 生成内容标识要求；已锁定原始生成主体信息，请勿去除或篡改。"
         if (has_exp and has_imp and gb_ok)
         else "该作品缺失"
-        + ("显式角标" if not has_exp else "")
+        + ("画面角标" if not has_exp else "")
         + ("与" if (not has_exp and not has_imp) else "")
-        + ("隐式元数据" if not has_imp else "")
-        + "，发布前需使用本工具一键补齐双标识并登记素材来源台账；严禁用于去除他人已有标识。"
+        + ("文件内嵌信息" if not has_imp else "")
+        + "，发布前请一键补充 AI 标识并登记素材来源；请勿用于去除他人已有标识。"
     )
 
     if os.environ.get("SAIG_OFFLINE_EVAL") == "1":
         return {"model": "offline-eval", "diagnosis": fallback_summary, "risk_level": "low" if (has_exp and gb_ok) else "high"}
     if not llm_enabled():
-        return {"model": "unavailable", "error": True, "diagnosis": "模型暂不可用，请稍后重试", "risk_level": "unknown"}
+        return {"model": "unavailable", "error": True, "diagnosis": "AI 服务暂不可用，请稍后重试", "risk_level": "unknown"}
 
     sys_prompt = (
-        "你是熟悉中国 2025 年 9 月施行《人工智能生成合成内容标识办法》与 GB 45438-2025 标准的 AIGC 合规审计师。"
-        "请根据下方真实图片检测结果，输出 90–150 字简洁直白的中文合规诊断（分 3 点：① 当前显式/隐式双标状态判定；"
+        "你是熟悉 AI 生成内容标识规定的标识检查助手。"
+        "请根据下方图片检测结果，输出 90–150 字简洁直白的中文检查建议（分 3 点：① 当前画面角标与文件内嵌标识状态；"
         "② 针对该图片格式与检出细节的具体整改动作或发布确认；③ 版权溯源与严禁去标提醒）。禁止套话与长篇大论。"
     )
     user_prompt = (
         f"文件名：{filename}\n格式与尺寸：{img_format} {width}x{height}px\n"
-        f"显式标识检出：{has_exp}（命中关键词：{matched_kw}，置信度：{explicit.get('confidence', 0)}）\n"
-        f"隐式标识检出：{has_imp}（GB 45438-2025 完整合规：{gb_ok}，通道：{channels}）\n"
-        f"已解析隐式字段：{json.dumps(aigc_obj, ensure_ascii=False)[:320]}"
+        f"画面角标检出：{has_exp}（命中关键词：{matched_kw}）\n"
+        f"文件内嵌标识检出：{has_imp}（标识齐全：{gb_ok}，方式：{channels}）\n"
+        f"已解析内嵌标识：{json.dumps(aigc_obj, ensure_ascii=False)[:320]}"
     )
 
     import time as _t

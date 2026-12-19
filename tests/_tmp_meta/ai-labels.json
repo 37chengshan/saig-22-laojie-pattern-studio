@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "file": "./",
+      "filename": "cli_marked.png",
+      "explicit": true,
+      "explicit_label": "AI生成 · SAIG",
+      "implicit": true,
+      "standard": "GB 45438-2025",
+      "producer": "SAIG-CLI-Test",
+      "produce_id": "PROD-20261218T023551Z-59B04B13",
+      "sha256": "0729cb15f29f78cd67e4f9b9dd715bd57b2230b5f303faee774334026adfebf1"
+    },
+    {
+      "file": "./submit/22/repo/tests/_tmp_meta/cli_marked.png",
+      "filename": "cli_marked.png",
+      "explicit": true,
+      "explicit_label": "AI生成 · SAIG",
+      "implicit": true,
+      "standard": "GB 45438-2025",
+      "producer": "SAIG-CLI-Test",
+      "produce_id": "PROD-20261218T172446Z-5BE607D8",
+      "sha256": "fb55529ed0ffed0e74e9f60fccea16eac4acdf0745a87fe3f3e9d2dad6e57252"
+    }
+  ]
+}

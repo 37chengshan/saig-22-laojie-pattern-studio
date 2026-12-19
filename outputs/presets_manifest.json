@@ -1,0 +1,414 @@
+{
+  "topic": "江岸老街经典三景（巴公房子 / 黎黄陂路 / 平和打包厂）",
+  "count": 3,
+  "patterns": [
+    {
+      "index": 1,
+      "id": "bagong_redbrick",
+      "title_zh": "巴公房子 · 红砖三角印记",
+      "subtitle_en": "BAGONG HOUSE · HANKOU 1910",
+      "heritage_note": "尊重1910年巴公房子锐角三角形清水红砖立面、尖顶穹顶塔楼与连续拱券窗原貌",
+      "source_materials": "自有程序化矢量版画绘制 + 武汉市优秀历史建筑公开立面特征参考（无第三方版权素材）",
+      "pattern_rel": "patterns/P01_bagong_redbrick.png",
+      "pattern_path": "./",
+      "registry_work_id": "WC22-P01-BAGONG_RED",
+      "products": [
+        {
+          "product_key": "postcard",
+          "product_name": "明信片",
+          "material_id": "WC01-PC",
+          "pdf_filename": "WC01-PC_巴公房子·红砖三_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC01-PC_preview.png",
+          "mockup_rel": "mockups/WC01-PC_postcard_mockup.png",
+          "verify": {
+            "material_id": "WC01-PC",
+            "filename": "WC01-PC_巴公房子·红砖三_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+            "trim_mm": [
+              148.0,
+              100.0
+            ],
+            "expected_trim_mm": [
+              148.0,
+              100.0
+            ],
+            "bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "expected_bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "media_mm": [
+              182.0,
+              144.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 617.7,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "tote_bag",
+          "product_name": "帆布袋印面",
+          "material_id": "WC01-TB",
+          "pdf_filename": "WC01-TB_巴公房子·红砖三_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC01-TB_preview.png",
+          "mockup_rel": "mockups/WC01-TB_tote_bag_mockup.png",
+          "verify": {
+            "material_id": "WC01-TB",
+            "filename": "WC01-TB_巴公房子·红砖三_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+            "trim_mm": [
+              240.0,
+              280.0
+            ],
+            "expected_trim_mm": [
+              240.0,
+              280.0
+            ],
+            "bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "expected_bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "media_mm": [
+              278.0,
+              328.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 317.4,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "fridge_magnet",
+          "product_name": "冰箱贴",
+          "material_id": "WC01-FM",
+          "pdf_filename": "WC01-FM_巴公房子·红砖三_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC01-FM_preview.png",
+          "mockup_rel": "mockups/WC01-FM_fridge_magnet_mockup.png",
+          "verify": {
+            "material_id": "WC01-FM",
+            "filename": "WC01-FM_巴公房子·红砖三_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+            "trim_mm": [
+              70.0,
+              50.0
+            ],
+            "expected_trim_mm": [
+              70.0,
+              50.0
+            ],
+            "bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "expected_bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "media_mm": [
+              104.0,
+              94.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 1280.0,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "id": "lihuangpi_museum",
+      "title_zh": "黎黄陂路 · 街头博物馆窗影",
+      "subtitle_en": "LIHUANGPI STREET MUSEUM · 604M",
+      "heritage_note": "尊重黎黄陂路1900年辟筑近代欧式拱廊、山花栏杆与法桐树影街区原貌",
+      "source_materials": "自有程序化建筑线稿绘制 + 黎黄陂路国家级旅游休闲街区公开风貌特征参考",
+      "pattern_rel": "patterns/P02_lihuangpi_museum.png",
+      "pattern_path": "./",
+      "registry_work_id": "WC22-P02-LIHUANGPI_",
+      "products": [
+        {
+          "product_key": "postcard",
+          "product_name": "明信片",
+          "material_id": "WC02-PC",
+          "pdf_filename": "WC02-PC_黎黄陂路·街头博_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC02-PC_preview.png",
+          "mockup_rel": "mockups/WC02-PC_postcard_mockup.png",
+          "verify": {
+            "material_id": "WC02-PC",
+            "filename": "WC02-PC_黎黄陂路·街头博_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+            "trim_mm": [
+              148.0,
+              100.0
+            ],
+            "expected_trim_mm": [
+              148.0,
+              100.0
+            ],
+            "bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "expected_bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "media_mm": [
+              182.0,
+              144.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 617.7,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "tote_bag",
+          "product_name": "帆布袋印面",
+          "material_id": "WC02-TB",
+          "pdf_filename": "WC02-TB_黎黄陂路·街头博_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC02-TB_preview.png",
+          "mockup_rel": "mockups/WC02-TB_tote_bag_mockup.png",
+          "verify": {
+            "material_id": "WC02-TB",
+            "filename": "WC02-TB_黎黄陂路·街头博_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+            "trim_mm": [
+              240.0,
+              280.0
+            ],
+            "expected_trim_mm": [
+              240.0,
+              280.0
+            ],
+            "bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "expected_bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "media_mm": [
+              278.0,
+              328.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 317.4,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "fridge_magnet",
+          "product_name": "冰箱贴",
+          "material_id": "WC02-FM",
+          "pdf_filename": "WC02-FM_黎黄陂路·街头博_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC02-FM_preview.png",
+          "mockup_rel": "mockups/WC02-FM_fridge_magnet_mockup.png",
+          "verify": {
+            "material_id": "WC02-FM",
+            "filename": "WC02-FM_黎黄陂路·街头博_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+            "trim_mm": [
+              70.0,
+              50.0
+            ],
+            "expected_trim_mm": [
+              70.0,
+              50.0
+            ],
+            "bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "expected_bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "media_mm": [
+              104.0,
+              94.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 1280.0,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "id": "pinghe_1905",
+      "title_zh": "平和打包厂 · 1905 工业茶韵",
+      "subtitle_en": "PINGHE PACKING PLANT · 1905",
+      "heritage_note": "尊重1905年平和打包厂旧址锯齿天窗、大跨度工业拱窗与红砖墙柱工业遗产原貌",
+      "source_materials": "自有程序化工业遗产几何绘制 + 武汉市一级工业遗产公开立面档案参考",
+      "pattern_rel": "patterns/P03_pinghe_1905.png",
+      "pattern_path": "./",
+      "registry_work_id": "WC22-P03-PINGHE_190",
+      "products": [
+        {
+          "product_key": "postcard",
+          "product_name": "明信片",
+          "material_id": "WC03-PC",
+          "pdf_filename": "WC03-PC_平和打包厂·19_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC03-PC_preview.png",
+          "mockup_rel": "mockups/WC03-PC_postcard_mockup.png",
+          "verify": {
+            "material_id": "WC03-PC",
+            "filename": "WC03-PC_平和打包厂·19_明信片_148x100mm_出血3mm_350g特种哑粉白卡_500件.pdf",
+            "trim_mm": [
+              148.0,
+              100.0
+            ],
+            "expected_trim_mm": [
+              148.0,
+              100.0
+            ],
+            "bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "expected_bleed_mm": [
+              154.0,
+              106.0
+            ],
+            "media_mm": [
+              182.0,
+              144.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 617.7,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "tote_bag",
+          "product_name": "帆布袋印面",
+          "material_id": "WC03-TB",
+          "pdf_filename": "WC03-TB_平和打包厂·19_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC03-TB_preview.png",
+          "mockup_rel": "mockups/WC03-TB_tote_bag_mockup.png",
+          "verify": {
+            "material_id": "WC03-TB",
+            "filename": "WC03-TB_平和打包厂·19_帆布袋印面_240x280mm_出血5mm_12安本白纯棉帆布_200件.pdf",
+            "trim_mm": [
+              240.0,
+              280.0
+            ],
+            "expected_trim_mm": [
+              240.0,
+              280.0
+            ],
+            "bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "expected_bleed_mm": [
+              250.0,
+              290.0
+            ],
+            "media_mm": [
+              278.0,
+              328.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 317.4,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        },
+        {
+          "product_key": "fridge_magnet",
+          "product_name": "冰箱贴",
+          "material_id": "WC03-FM",
+          "pdf_filename": "WC03-FM_平和打包厂·19_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+          "pdf_path": "./",
+          "pdf_preview_rel": "pdf_previews/WC03-FM_preview.png",
+          "mockup_rel": "mockups/WC03-FM_fridge_magnet_mockup.png",
+          "verify": {
+            "material_id": "WC03-FM",
+            "filename": "WC03-FM_平和打包厂·19_冰箱贴_70x50mm_出血3mm_亚克力滴胶+软磁贴_300件.pdf",
+            "trim_mm": [
+              70.0,
+              50.0
+            ],
+            "expected_trim_mm": [
+              70.0,
+              50.0
+            ],
+            "bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "expected_bleed_mm": [
+              76.0,
+              56.0
+            ],
+            "media_mm": [
+              104.0,
+              94.0
+            ],
+            "trim_ok": true,
+            "bleed_ok": true,
+            "filename_ok": true,
+            "annotation_ok": true,
+            "embedded_dpi": 1280.0,
+            "required_dpi": 300.0,
+            "dpi_ok": true,
+            "all_passed": true
+          }
+        }
+      ]
+    }
+  ]
+}

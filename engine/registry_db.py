@@ -15,6 +15,24 @@ DATA_DIR = BASE_DIR / "data"
 REGISTRY_DB = DATA_DIR / "aigc_registry.db"
 
 
+def _clean_rel_path(raw_path: str | Path) -> str:
+    s = str(raw_path or "").replace("\\", "/").strip()
+    if not s:
+        return ""
+    try:
+        p = Path(s).resolve()
+        if BASE_DIR.resolve() in p.parents:
+            return p.relative_to(BASE_DIR.resolve()).as_posix()
+    except Exception:
+        pass
+    for marker in ("/outputs/", "/tests/"):
+        if marker in s:
+            return marker.lstrip("/") + s.split(marker, 1)[1].lstrip("/")
+    if s.startswith("/Users/"):
+        return "outputs/marked_uploads/" + Path(s).name
+    return s
+
+
 def _conn(db_path: Path = REGISTRY_DB) -> sqlite3.Connection:
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(db_path))
@@ -45,6 +63,9 @@ def init_registry(db_path: Path = REGISTRY_DB) -> None:
         );
         """
     )
+    dirty = conn.execute("SELECT id, file_path FROM works_registry WHERE file_path LIKE '/Users/%'").fetchall()
+    for row in dirty:
+        conn.execute("UPDATE works_registry SET file_path = ? WHERE id = ?", (_clean_rel_path(row["file_path"]), row["id"]))
     conn.commit()
     conn.close()
 
@@ -67,6 +88,7 @@ def register_work(
     init_registry(db_path)
     wid = work_id or f"WK-{datetime.now().strftime('%Y%m%d')}-{uuid.uuid4().hex[:6].upper()}"
     now = datetime.now(timezone.utc).isoformat()
+    file_path = _clean_rel_path(file_path)
     if generation_mode == "ai_generated":
         status = "PASS" if (explicit_marked and implicit_marked) else "ACTION_REQUIRED"
     else:

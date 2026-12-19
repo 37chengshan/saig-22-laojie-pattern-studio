@@ -68,8 +68,46 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 
 class PatternGenRequest(BaseModel):
-    topic: str = Field(default="", max_length=80)
+    topic: str = Field(default="")
+    style: str = Field(default="auto", max_length=32)
+    aspect: str = Field(default="3:2", max_length=16)
+    count: int = Field(default=3, ge=1, le=4)
+    variant_of: str | None = Field(default=None, max_length=80)
     preferred_provider: str | None = Field(default=None, max_length=40)
+
+
+TOPIC_MAX_LEN = 80
+PROHIBITED_TOPIC_RULES: list[tuple[tuple[str, ...], str]] = [
+    (
+        ("去水印", "去除水印", "抹除标识", "去除ai标识", "删除隐式", "篡改标识", "--strip", "strip watermark"),
+        "严禁去除或篡改 AIGC 显式/隐式标识（触发 GB 45438-2025 红线拦截）",
+    ),
+    (
+        ("迪士尼", "米老鼠", "玲娜贝儿", "皮卡丘", "任天堂", "漫威", "奥特曼", "哆啦a梦", "hellokitty"),
+        "已拦截未授权第三方商业版权 IP，请使用江岸历史风貌或公有领域元素创作",
+    ),
+    (
+        ("人脸识别", "查身份证", "色情", "赌博", "暴力", "炸毁", "恶搞低俗", "<script", "javascript:"),
+        "已拦截违规或敏感词输入，请围绕江岸老街文化风貌规范输入",
+    ),
+]
+
+
+def _validate_pattern_topic(raw: str) -> str:
+    topic = (raw or "").strip()
+    if not topic:
+        raise HTTPException(status_code=400, detail="请输入文创设计提示词（不能为空白内容）")
+    if len(topic) > TOPIC_MAX_LEN:
+        raise HTTPException(
+            status_code=400,
+            detail=f"提示词超长（当前 {len(topic)} 字，上限 {TOPIC_MAX_LEN} 字），请精简核心画面描述",
+        )
+    low = topic.lower()
+    for words, reason in PROHIBITED_TOPIC_RULES:
+        for w in words:
+            if w in low:
+                raise HTTPException(status_code=400, detail=f"违规输入已拦截：{reason}")
+    return topic
 
 
 class RebuildPdfRequest(BaseModel):
@@ -403,17 +441,43 @@ def _load_topic_history() -> list[dict]:
         return []
 
 
+def _sanitize_bundle_paths(bundle: dict) -> dict:
+    out = dict(bundle or {})
+    pats = []
+    for p in out.get("patterns") or []:
+        pc = dict(p)
+        if "pattern_path" in pc:
+            pc["pattern_path"] = _to_rel_output_path(str(pc["pattern_path"]))
+        prods = []
+        for pr in pc.get("products") or []:
+            prc = dict(pr)
+            if "pdf_path" in prc:
+                prc["pdf_path"] = _to_rel_output_path(str(prc["pdf_path"]))
+            prods.append(prc)
+        pc["products"] = prods
+        pats.append(pc)
+    out["patterns"] = pats
+    return out
+
+
 def _save_topic_history(bundle: dict) -> None:
+    import time as _t
+    clean = _sanitize_bundle_paths(bundle)
+    clean.setdefault("saved_at", _t.strftime("%Y-%m-%d %H:%M:%S"))
     hist = _load_topic_history()
-    topic = (bundle.get("topic") or "").strip()
-    hist = [h for h in hist if (h.get("topic") or "").strip() != topic]
-    hist.insert(0, bundle)
-    HISTORY_FILE.write_text(json.dumps(hist[:12], ensure_ascii=False, indent=2), encoding="utf-8")
+    topic_key = f"{(clean.get('topic') or '').strip()}::{json.dumps(clean.get('params') or {}, sort_keys=True, ensure_ascii=False)}"
+    kept = []
+    for h in hist:
+        hk = f"{(h.get('topic') or '').strip()}::{json.dumps(h.get('params') or {}, sort_keys=True, ensure_ascii=False)}"
+        if hk != topic_key:
+            kept.append(_sanitize_bundle_paths(h))
+    kept.insert(0, clean)
+    HISTORY_FILE.write_text(json.dumps(kept[:16], ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 @app.get("/api/patterns/history")
 def api_patterns_history() -> dict[str, object]:
-    return {"items": _load_topic_history()}
+    return {"items": [_sanitize_bundle_paths(h) for h in _load_topic_history()]}
 
 
 @app.post("/api/patterns/rebuild-pdf")
@@ -463,23 +527,30 @@ def api_rebuild_pdf(req: RebuildPdfRequest) -> dict[str, object]:
 @app.post("/api/patterns/generate")
 def api_generate_patterns(req: PatternGenRequest) -> dict[str, object]:
     import os
-    topic = req.topic.strip()
+    topic = _validate_pattern_topic(req.topic)
+    safe_style = req.style if req.style in ("auto", "woodcut", "watercolor", "cyan_gold", "brocade") else "auto"
+    safe_aspect = req.aspect if req.aspect in ("3:2", "6:7", "7:5", "1:1") else "3:2"
+    safe_count = max(1, min(4, int(req.count or 3)))
     if os.environ.get("SAIG_OFFLINE_EVAL") == "1" and not req.preferred_provider:
-        bundle = generate_theme_bundle(custom_topic=topic or None, out_root=OUTPUTS_DIR)
+        bundle = generate_theme_bundle(custom_topic=topic, out_root=OUTPUTS_DIR)
         bundle["image_provider"] = "cc0_archival"
         bundle["image_provider_label"] = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
     else:
         try:
             bundle = generate_live_ai_bundle(
-                topic=topic or "江岸老街",
+                topic=topic,
                 out_root=OUTPUTS_DIR,
                 preferred_provider=req.preferred_provider,
+                count=safe_count,
+                style=safe_style,
+                aspect=safe_aspect,
+                variant_of=(req.variant_of or "").strip() or None,
             )
         except Exception as exc:
             raise HTTPException(status_code=503, detail=f"模型暂不可用，请稍后重试 ({exc})") from exc
-    (OUTPUTS_DIR / "presets_manifest.json").write_text(json.dumps(bundle, ensure_ascii=False, indent=2), encoding="utf-8")
-    _save_topic_history(bundle)
-    return bundle
+    clean_bundle = _sanitize_bundle_paths(bundle)
+    _save_topic_history(clean_bundle)
+    return clean_bundle
 
 
 @app.get("/api/patterns/presets")

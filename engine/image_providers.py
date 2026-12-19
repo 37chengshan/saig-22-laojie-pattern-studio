@@ -240,20 +240,37 @@ class CC0ArchivalWoodcutProvider:
     provider_id = "cc0_archival"
     label = "CC0 高精版画离线引擎（Met Open Access + 江岸建筑套色）"
 
+    STYLE_PALETTES: list[dict[str, str]] = [
+        {"paper": "#F6F0E4", "primary": "#8F2D1B", "secondary": "#C48A47", "ink": "#241D19", "accent": "#4A6058"},
+        {"paper": "#F2F5F4", "primary": "#1F5F5B", "secondary": "#C6933B", "ink": "#162423", "accent": "#8F3B2B"},
+        {"paper": "#F4F1EA", "primary": "#2A4759", "secondary": "#B45C43", "ink": "#1D242B", "accent": "#6B826D"},
+        {"paper": "#F7EFE6", "primary": "#9B3D26", "secondary": "#B8862D", "ink": "#231B18", "accent": "#355856"},
+    ]
+
     def is_configured(self) -> bool:
         return True
 
     def generate(self, prompt: str, *, index: int = 0, topic: str = "") -> tuple[Image.Image, dict[str, str]]:
-        theme_tpl = dict(PRESET_THEMES[index % len(PRESET_THEMES)])
+        seed_val = abs(hash(f"{topic}::{prompt}::{index}"))
+        theme_tpl = dict(PRESET_THEMES[(index + (seed_val % 3)) % len(PRESET_THEMES)])
+        p_low = (prompt or "").lower()
+        if "cyan_gold" in p_low or "石青" in topic or "金箔" in topic:
+            theme_tpl["palette"] = dict(self.STYLE_PALETTES[1])
+        elif "watercolor" in p_low or "水彩" in topic:
+            theme_tpl["palette"] = dict(self.STYLE_PALETTES[2])
+        elif "brocade" in p_low or "织锦" in topic or "朱砂" in topic:
+            theme_tpl["palette"] = dict(self.STYLE_PALETTES[3])
+        else:
+            theme_tpl["palette"] = dict(self.STYLE_PALETTES[(index + seed_val) % len(self.STYLE_PALETTES)])
         if topic:
-            suffix = ["红砖套色版画", "法桐街巷水彩", "江汉织锦纹章"][index % 3]
+            suffix = ["红砖套色版画", "石青金箔丝网", "法桐街巷水彩", "江汉织锦纹章"][index % 4]
             theme_tpl["title_zh"] = f"{topic[:10]} · {suffix}"
         base_woodcut = render_heritage_pattern(theme_tpl, width=1600, height=1600)
 
         cc0_items = _load_cc0_manifest()
         cc0_credit = "自有程序化套色版画（无第三方受限版权素材）"
         if cc0_items:
-            picked = cc0_items[(abs(hash(topic or prompt)) + index) % len(cc0_items)]
+            picked = cc0_items[(seed_val + index) % len(cc0_items)]
             fname = Path(str(picked.get("file") or "")).name
             tex_path = CC0_DIR / fname
             if tex_path.is_file():
@@ -280,6 +297,13 @@ PROVIDERS = [
     CC0ArchivalWoodcutProvider(),
 ]
 
+PROVIDER_KEY_SLOTS = {
+    "gflow": {"env_keys": ["GFLOW_ENABLED", "GFLOW_BIN"], "key_placeholder": "GFLOW_ENABLED=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
+    "image_api_base": {"env_keys": ["IMAGE_API_BASE", "IMAGE_API_KEY"], "key_placeholder": "IMAGE_API_KEY=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
+    "custom_img_endpoint": {"env_keys": ["CUSTOM_IMG_ENDPOINT", "CUSTOM_IMG_API_KEY"], "key_placeholder": "CUSTOM_IMG_API_KEY=\"\"（空 Key 占位 · 自动回退预置高清版画）"},
+    "cc0_archival": {"env_keys": [], "key_placeholder": "内置免密钥预置高清版画与 CC0 馆藏引擎"},
+}
+
 
 def probe_image_providers() -> dict[str, Any]:
     """Return transparent status of the 3 pluggable live providers + CC0 archival offline fallback."""
@@ -288,10 +312,13 @@ def probe_image_providers() -> dict[str, Any]:
     active = None
     for p in PROVIDERS:
         cfg = p.is_configured()
+        slot = PROVIDER_KEY_SLOTS.get(p.provider_id, {})
         chain.append({
             "id": p.provider_id,
             "label": p.label,
             "configured": cfg,
+            "env_keys": slot.get("env_keys", []),
+            "key_placeholder": "" if cfg else slot.get("key_placeholder", ""),
         })
         if active is None and cfg and (not forced or forced == p.provider_id):
             active = p

@@ -283,7 +283,7 @@ def write_implicit_metadata(
         pnginfo.add_text("AI_Generated", "true")
         pnginfo.add_text("XML:com.adobe.xmp", xmp_bytes.decode("utf-8"))
         pnginfo.add_text("Software", "SAIG-AIGC-Mark/1.0 (GB 45438-2025)")
-        img.save(out, format="PNG", pnginfo=pnginfo)
+        img.save(out, format="PNG", pnginfo=pnginfo, compress_level=1)
     elif ext in (".jpg", ".jpeg"):
         rgb = img.convert("RGB")
         exif = rgb.getexif()

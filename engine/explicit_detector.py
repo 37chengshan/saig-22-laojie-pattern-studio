@@ -311,6 +311,7 @@ def detect_explicit_mark(path: str | Path) -> dict[str, Any]:
                         hit["region"] = reg_lbl
                     return {
                         "has_explicit_mark": True,
+                        "confidence": round(max((float(x.get("confidence", 0.92)) for x in hits), default=0.92), 2),
                         "engine": "tesseract",
                         "matched_keywords": [x["matched_text"] for x in hits],
                         "hits": hits,
@@ -319,6 +320,7 @@ def detect_explicit_mark(path: str | Path) -> dict[str, Any]:
                     }
             return {
                 "has_explicit_mark": False,
+                "confidence": 0.0,
                 "engine": "tesseract",
                 "matched_keywords": [],
                 "hits": [],
@@ -356,6 +358,7 @@ def detect_explicit_mark(path: str | Path) -> dict[str, Any]:
 
         return {
             "has_explicit_mark": len(all_hits) > 0,
+            "confidence": round(max((float(x.get("confidence", 0.95)) for x in all_hits), default=0.0), 2),
             "engine": engine_used,
             "matched_keywords": [x["matched_text"] for x in all_hits],
             "hits": all_hits,
